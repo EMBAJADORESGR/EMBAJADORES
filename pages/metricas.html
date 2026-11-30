@@ -135,6 +135,15 @@ body.vista-com #comNote,body.vista-com #comSum{display:none!important;}
 .kpi-float-row{display:grid;grid-template-columns:repeat(2,1fr);gap:14px;margin-bottom:16px;}
 @media(max-width:900px){.kpi-float-row{grid-template-columns:1fr;}}
 /* Embudo + Vendedores */
+.wk-row{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 4px;}
+.wk-chip{font-family:var(--ff);cursor:pointer;background:var(--faint);border:1px solid var(--border);border-radius:5px;padding:10px 16px;color:var(--cream);text-align:left;transition:border-color .15s,background .15s;}
+.wk-chip:hover{border-color:var(--l30);}
+.wk-chip.on{background:var(--lime);border-color:var(--lime);color:var(--ink);}
+.wk-chip b{display:block;font-size:24px;line-height:1.1;font-weight:700;}
+.wk-chip span{display:block;font-size:11px;letter-spacing:.04em;opacity:.75;margin-top:2px;}
+.wk-tot{display:flex;align-items:baseline;gap:12px;margin-top:6px;}
+.wk-tot b{font-size:40px;color:var(--green);font-weight:700;line-height:1;}
+.wk-tot span{font-size:12px;color:var(--muted);}
 .fn-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--border);border-radius:5px;overflow:hidden;margin-top:14px;}
 .fn-grid3{grid-template-columns:repeat(3,1fr);}
 #tTraza th{position:sticky;top:0;background:var(--ink1);z-index:1;}
@@ -756,8 +765,8 @@ CREATE POLICY "auth_all" ON emb_tramites FOR ALL TO authenticated USING (true) W
     </div>
     <!-- Padrón de registrados -->
     <div class="cbox" id="reg-box" data-v="dash" style="margin-bottom:16px;display:none;">
-      <div class="cbox-title">EMBAJADORES REGISTRADOS (PADR&Oacute;N DE LA WEB)</div>
-      <div class="fn-grid" id="reg-grid"></div>
+      <div class="cbox-title">NUEVOS EMBAJADORES POR SEMANA</div>
+      <div id="reg-grid"></div>
       <div id="reg-new"></div>
       <div id="reg-dup"></div>
     </div>
@@ -1290,32 +1299,27 @@ function renderRegistro(){
     document.getElementById('reg-new').innerHTML='';document.getElementById('reg-dup').innerHTML='';return;
   }
   paintTotal(window._lastK);
-  const st=regStats(_regDb);
-  const [mon,next]=regRange('week');const dom=new Date(next);dom.setDate(next.getDate()-1);
-  const wk=regNuevos('week').length,pw=regNuevos('prev').length,nu=regNuevos('per');
+  const nu=regNuevos('per');
   const bn=document.getElementById('bkNew');if(bn){bn.textContent='+'+nu.length;document.getElementById('bkNewS').textContent=regPerLabel();}
+  // agrupar por semana (lunes→domingo)
+  const wks={};nu.forEach(r=>{const m=mondayOf(new Date(r.primera_vez)),k=m.getTime();(wks[k]=wks[k]||{m,rows:[]}).rows.push(r);});
+  const keys=Object.keys(wks).sort((x,y)=>y-x);
+  if(window._regWk!=='all'&&!wks[window._regWk])window._regWk=keys[0]||'all';
+  const sel=window._regWk;
+  const shown=sel==='all'?nu:(wks[sel]?wks[sel].rows:[]);
+  const chip=(k,big,lab)=>`<button class="wk-chip${String(sel)===String(k)?' on':''}" onclick="regPickWk('${k}')"><b>${big}</b><span>${lab}</span></button>`;
   grid.innerHTML=
-   `<div class="fn-cell"><div class="fn-v lime">${st.total}</div><div class="fn-l">FILAS EN EL PADR&Oacute;N</div><div class="fn-s">${st.emp} empleados &middot; ${st.ext} externos</div></div>
-    <div class="fn-cell"><div class="fn-v">${st.unicos}</div><div class="fn-l">PERSONAS &Uacute;NICAS</div><div class="fn-s">por DNI (el CUIL se reduce a su DNI)</div></div>
-    <div class="fn-cell" style="background:rgba(214,255,82,.07)"><div class="fn-v green">+${nu.length}</div><div class="fn-l">NUEVOS REGISTROS DEL PER&Iacute;ODO</div><div class="fn-s">${regPerLabel()} &middot; esta semana: ${wk} &middot; semana pasada: ${pw}</div></div>
-    <div class="fn-cell"><div class="fn-v amber">${st.dups.length}</div><div class="fn-l">REGISTRADOS M&Aacute;S DE UNA VEZ</div><div class="fn-s">${st.total-st.unicos} fila${st.total-st.unicos===1?'':'s'} de m&aacute;s</div></div>`;
-  // Nuevos
-  // historial por semana
-  const wks={};_regDb.filter(r=>!r.es_base&&r.primera_vez).forEach(r=>{const m=mondayOf(new Date(r.primera_vez));const k=m.getTime();wks[k]=(wks[k]||0)+1;});
-  const wkRows=Object.keys(wks).sort((a,b)=>b-a).slice(0,8).map(k=>{const m=new Date(+k),d=new Date(m);d.setDate(m.getDate()+6);return `<span style="display:inline-block;margin:2px 10px 2px 0;">${fmtD(m)}&ndash;${fmtD(d)}: <b style="color:var(--cream)">${wks[k]}</b></span>`;}).join('');
-  document.getElementById('reg-new').innerHTML=
-   `<details class="fn-rev" id="regNewDet" open style="border-color:var(--border);background:transparent;"><summary style="color:var(--green);">Qui&eacute;nes son los nuevos registrados &mdash; ${regPerLabel()} (${nu.length})</summary>
-    <div style="margin:4px 0 8px;">Por semana: ${wkRows||'&mdash;'}</div>
-    <table class="mt"><tr><th>Detectado</th><th>Nombre</th><th>Tipo</th><th>Unidad</th><th>Puesto</th></tr>`+
-    (nu.length?'':'<tr><td colspan="5" style="color:var(--muted);padding:12px 10px">Nadie nuevo se registr&oacute; en este per&iacute;odo.</td></tr>')+
-    nu.map(r=>`<tr><td>${fmtD(new Date(r.primera_vez))}</td><td class="name">${_h(regNom(r))}</td><td>${_h(r.tipo||'')}</td><td>${_h(r.unidad||'—')}</td><td>${_h(r.puesto||'—')}</td></tr>`).join('')+`</table></details>`;
-  // Repetidos
-  document.getElementById('reg-dup').innerHTML=st.dups.length?
-   `<details class="fn-rev"><summary>${st.dups.length} persona${st.dups.length>1?'s':''} registrada${st.dups.length>1?'s':''} m&aacute;s de una vez &mdash; revisar</summary>
-    <div style="margin:6px 0;">Mismo DNI cargado una vez como DNI y otra como CUIL (a veces con el nombre escrito distinto). Conviene dejar una sola ficha y un solo link por persona.</div>
-    <table class="mt"><tr><th>Persona</th><th>DNI</th><th>DNI / CUIL cargados</th></tr>`+
-    st.dups.map(a=>`<tr><td class="name">${_h(a.map(regNom).filter((v,i,x)=>x.indexOf(v)===i).join(' / '))}</td><td>${_h(dniNorm(a[0].dni))}</td><td>${_h(a.map(r=>r.dni).join(' · '))}</td></tr>`).join('')+`</table></details>`:'';
+   `<div class="wk-tot"><b>+${nu.length}</b><span>nuevos embajadores en el per&iacute;odo (${regPerLabel()}) &middot; toc&aacute; una semana para ver qui&eacute;nes son</span></div>
+    <div class="wk-row">`+(keys.length?chip('all',nu.length,'TODO EL PER&Iacute;ODO')+keys.map(k=>{const m=wks[k].m,d=new Date(m);d.setDate(m.getDate()+6);return chip(k,wks[k].rows.length,'SEM. '+fmtD(m)+' &ndash; '+fmtD(d));}).join(''):'')+`</div>`;
+  const selLab=sel==='all'?'todo el per&iacute;odo':(wks[sel]?'semana '+fmtD(wks[sel].m)+' &ndash; '+fmtD(new Date(wks[sel].m.getTime()+6*864e5)):'');
+  document.getElementById('reg-new').innerHTML=nu.length?
+   `<div style="font-size:12px;color:var(--muted);margin:14px 0 6px;">${shown.length} nuevo${shown.length===1?'':'s'} &mdash; ${selLab}</div>
+    <table class="mt"><tr><th>Registrado</th><th>Nombre</th><th>Tipo</th><th>Unidad</th><th>Puesto</th></tr>`+
+    shown.map(r=>`<tr><td>${fmtD(new Date(r.primera_vez))}</td><td class="name">${_h(regNom(r))}</td><td>${_h(r.tipo||'')}</td><td>${_h(r.unidad||'—')}</td><td>${_h(r.puesto||'—')}</td></tr>`).join('')+`</table>`
+   :`<div style="color:var(--muted);padding:14px 2px;font-size:13px;">Nadie nuevo se registr&oacute; en este per&iacute;odo.</div>`;
+  const dup=document.getElementById('reg-dup');if(dup)dup.innerHTML='';
 }
+function regPickWk(k){window._regWk=k;renderRegistro();}
 
 /* ════ PV A MANO (lápiz) ════ */
 function applyPvOv(pv){
