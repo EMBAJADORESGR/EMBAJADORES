@@ -477,7 +477,7 @@ body[data-view="est"] #snapBar,body[data-view="com"] #snapBar,body[data-view="ma
 </style>
 </head>
 <body>
-<script>(function(){var v=(location.hash||"#dash").slice(1);if(!/^(dash|com|est|traza|closer|ced|carga|man)$/.test(v))v="dash";document.body.setAttribute("data-view",v);try{if(localStorage.getItem("mtSide")==="0")document.body.classList.add("sd-off");}catch(e){}})();</script>
+<script>(function(){var v=(location.hash||"#dash").slice(1);if(!/^(dash|com|est|closer|ced|carga|man)$/.test(v))v="dash";document.body.setAttribute("data-view",v);try{if(localStorage.getItem("mtSide")==="0")document.body.classList.add("sd-off");}catch(e){}})();</script>
 <div id="auth-check"><div class="ac-spinner"></div></div>
 <div id="loader">
   <div class="ld-logo"><img src="../logo.png" alt="Grupo Randazzo"></div>
@@ -506,7 +506,6 @@ body[data-view="est"] #snapBar,body[data-view="com"] #snapBar,body[data-view="ma
   <div class="sd-g"><button class="sd-h sd-link" data-go="est" onclick="mtView('est')"><i class="sd-n">3</i>Seguimiento de trámites por estado</button></div>
   <div class="sd-g open"><button class="sd-h" onclick="mtGrp(this)"><i class="sd-n">4</i>Ventas<b class="sd-c"></b></button>
     <div class="sd-l"><a class="sd-i" data-go="closer" onclick="mtView('closer')">Control de closer<small>Referidos, preventas y entregas por vendedor</small></a>
-    <a class="sd-i" data-go="traza" onclick="mtView('traza')">Trazabilidad<small>Embajador → referido → preventa → entrega → pago</small></a>
     <a class="sd-i" data-go="cruce" onclick="mtView('cruce')">Cruce de preventas y leads<small>Preventas halladas y leads de embajadores</small></a></div></div>
   <div class="sd-g"><button class="sd-h" onclick="mtGrp(this)"><i class="sd-n">5</i>Datos<b class="sd-c"></b></button>
     <div class="sd-l"><a class="sd-i" data-go="carga" onclick="mtView('carga')">Carga de datos<small>Subir reportes y procesar</small></a>
@@ -827,23 +826,6 @@ CREATE POLICY "auth_all" ON emb_tramites FOR ALL TO authenticated USING (true) W
         <button class="cl-btn" id="clMore" onclick="toggleClAll()">Ver todos</button>
         <span style="font-size:10px;color:var(--muted)">Cada vendedor: de los referidos que recibi&oacute;, cu&aacute;ntos tienen preventa y cu&aacute;ntos entrega. &ldquo;Sin vendedor asignado&rdquo; son referidos que todav&iacute;a nadie gestion&oacute;. Las entregas manuales no se atribuyen a un vendedor.</span>
       </div>
-    </div>
-    <!-- Trazabilidad completa: embajador → referido → preventa → entrega → pago -->
-    <div id="vk-traza" data-v="traza" class="vk" style="margin-bottom:12px"></div>
-    <div class="cbox" id="traza-box" data-v="traza" style="margin-bottom:10px;display:none;">
-      <div class="cbox-header">
-        <div class="cbox-title">TRAZABILIDAD &mdash; EMBAJADOR &rarr; REFERIDO &rarr; PREVENTA &rarr; ENTREGA &rarr; PAGO</div>
-        <button class="btn-add" onclick="openModal()">
-          <svg viewBox="0 0 12 12"><path d="M6 1v10M1 6h10" stroke-width="1.5"/></svg>
-          Agregar vinculaci&oacute;n manual
-        </button>
-      </div>
-      <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:10px">
-        <input type="text" id="tzQ" class="ep-emb-in" style="width:340px" placeholder="Buscar preventa, referido, embajador, vendedor..." oninput="paintTraza()" autocomplete="off">
-        <div class="cl-ctrl" id="tzF" style="margin:0"></div>
-      </div>
-      <div id="tzNote" class="fn-s" style="margin:0 0 10px;"></div>
-      <div style="overflow:auto;max-height:560px"><table class="mt" id="tTraza"></table></div>
     </div>
     <div class="cbox" id="vend-box" data-v="closer" style="margin-bottom:10px;display:none;">
       <div class="cbox-title" style="margin-bottom:12px;">TOP VENDEDORES POR PREVENTA CERRADA</div>
@@ -2100,40 +2082,70 @@ function prevFilt(f){window._prevFilt=f;paintPrevDet();}
 function paintPrevDet(){
   const el=document.getElementById('ep-prev');if(!el)return;
   const k=window._prevK0||window._lastK;if(!k||!k.prevDet){el.innerHTML='';return;}
-  // mismos filtros que el resto del panel: embajador, puesto y período (fecha de consulta)
   const desde=document.getElementById('epFiltDesde')?.value,hasta=document.getElementById('epFiltHasta')?.value;
   const emb=(document.getElementById('epFiltEmb')?.value||'').trim().toLowerCase();
   const pu=document.getElementById('epFiltPu')?.value||'all';
   const parseFC=v=>{if(!v)return 0;const p=String(v).split(' ')[0].split('/');return p.length===3?new Date(+p[2],+p[1]-1,+p[0]).getTime():0;};
   const parseISO=v=>{if(!v)return null;const[y,m,d]=v.split('-').map(Number);return new Date(y,m-1,d).getTime();};
   const td=parseISO(desde),th=parseISO(hasta),etp=k.embTipoMap||{};
+  const pagSet=window._pagSet||new Set(),pagos=(typeof _pagos!=='undefined'?_pagos:[]);
+  const isPaid=pv=>!!pv&&pv!=='—'&&pagSet.has(pv);
   const origK=r=>r.man?'man':(r.vinc?'cruce':(r.num?'num':'sin'));
-  const rows=(k.prevDet||[]).map(r=>({cli:r.ref.trim(),emb:r.emb||'—',pv:r.pv&&r.pv!=='—'?r.pv:'—',sis:r.sis&&r.sis!=='—'?r.sis:'—',fe:r.fe||'',fc:r.fc||'',k:origK(r),tipo:etp[r.emb]||'Empleado'}));
-  const manDet=(k.entDet||[]).filter(r=>r.manual).map(r=>({cli:r.ref||'—',emb:r.emb||'—',pv:r.pv||'—',sis:r.sis&&r.sis!=='—'?r.sis:'—',fe:r.fe&&r.fe!=='—'?r.fe:'',fc:'',k:'man',tipo:r.tipo||'Empleado'}));
-  const all=rows.concat(manDet).filter(r=>{
+  const vk=!!(k.vendKey||window._vendKey);
+  const mk=(r,man)=>{const pv=r.pv&&r.pv!=='—'?r.pv:'—',fe=r.fe&&r.fe!=='—'?r.fe:'';
+    const o={cli:(r.ref||'—').trim(),emb:r.emb||'—',pv,sis:r.sis&&r.sis!=='—'?r.sis:'—',fe,fc:man?'':(r.fc||''),k:man?'man':origK(r),
+      tipo:man?(r.tipo||etp[r.emb]||'Empleado'):(etp[r.emb]||'Empleado'),
+      vend:man?'—':(r.closer||'—'),co:man?'—':(r.co||r.closer||'—'),vendPV:man?'':(r.vendPV||''),esp:man?'—':(r.esp||'—'),
+      manual:!!man,manId:r.manId,paid:isPaid(pv)};
+    o.ent=!!fe||o.manual;o.trf=!o.manual&&!!o.co&&o.co!=='—'&&o.co!==o.vend&&o.vend!=='(sin asignar)';
+    o.pe=o.paid?(pagos.find(p=>p.preventa===pv)||null):null;return o;};
+  const rows=(k.prevDet||[]).map(r=>mk(r,false));
+  const manDet=(window._entDet||k.entDet||[]).filter(r=>r.manual).map(r=>mk(r,true));
+  const q=(window._prevQ||'').toLowerCase().trim();
+  const base=rows.concat(manDet).filter(r=>{
     if(emb&&!(r.emb||'').toLowerCase().includes(emb))return false;
     if(pu!=='all'&&puRow({tipo:r.tipo,emb:r.emb})!==pu)return false;
     const ts=parseFC(r.fc);
     if(ts){if(td!==null&&ts<td)return false;if(th!==null&&ts>th+86399999)return false;}
-    else if(td!==null||th!==null){ if(r.k!=='man')return false; }   // sin fecha de consulta: solo las cargadas a mano siguen visibles
+    else if(td!==null||th!==null){ if(r.k!=='man')return false; }
     return true;
   });
   const hayF=!!(emb||desde||hasta||pu!=='all');
   const hist=hayF?0:Math.max(0,(k.totalEnt||0)-(k.entSis||0)-manDet.length);
-  const cnt=x=>all.filter(r=>x==='all'||r.k===x).length;
-  const f=window._prevFilt,shown=all.filter(r=>f==='all'||r.k===f);
+  const M={all:()=>true,ent:r=>r.ent,noent:r=>!r.ent,paid:r=>r.paid,pend:r=>r.ent&&!r.paid,trf:r=>r.trf,num:r=>r.k==='num',sin:r=>r.k==='sin',cruce:r=>r.k==='cruce',man:r=>r.k==='man'};
+  const cnt=x=>base.filter(M[x]).length;
+  const f=window._prevFilt;if(!M[f])window._prevFilt='all';
+  const ff=M[window._prevFilt];
+  const shown=base.filter(ff).filter(r=>!q||[r.pv,r.cli,r.emb,r.vend,r.co,r.vendPV,r.esp,r.sis,r.fe,r.ent?'entregada':'sin entrega',r.paid?'pagado':(r.ent?'pendiente':'')].join(' ').toLowerCase().includes(q))
+    .sort((a,b)=>(b.ent?1:0)-(a.ent?1:0)||_feKey(b.fe).localeCompare(_feKey(a.fe)));
   const open=window._prevOpen;
   const pmTot=(k.est&&k.est['Pres. vinculado'])||0;
-  const chip=(id,l)=>`<button class="cl-btn${f===id?' active':''}" onclick="prevFilt('${id}')">${l} (${cnt(id)})</button>`;
-  const fx=v=>{const d=typeof _parseFe==='function'?_parseFe(v):null;return v?(d&&!isNaN(d)?d.toLocaleDateString('es-AR',{day:'2-digit',month:'2-digit',year:'2-digit'}):_h(v)):'\u2014';};
+  const chip=(id,l)=>`<button class="cl-btn${window._prevFilt===id?' active':''}" onclick="prevFilt('${id}')">${l} (${cnt(id)})</button>`;
+  const fx=v=>{const d=typeof _parseFe==='function'?_parseFe(v):null;return v?(d&&!isNaN(d)?d.toLocaleDateString('es-AR',{day:'2-digit',month:'2-digit',year:'2-digit'}):_h(v)):'—';};
+  const pagoCell=r=>{
+    if(!r.ent)return '<span style="color:var(--muted);font-size:11px">—</span>';
+    if(r.paid)return `<span class="tag-paid">✓ Pagado${r.pe&&r.pe.fecha_pago?' '+_h(r.pe.fecha_pago):''}</span>${r.pe?` <button class="btn-row btn-del" title="Deshacer pago" onclick="unmarkPaid('${r.pe.id}','${esc(r.pv)}')">↶</button>`:''}`;
+    if(r.pv==='—')return '<span style="color:var(--amber);font-size:11px;font-weight:600" title="Sin nº de preventa no se puede registrar el pago">Pendiente (sin nº PV)</span>';
+    return `<span style="color:var(--amber);font-size:11px;font-weight:600">Pendiente</span> <button class="btn-row btn-mark-paid" onclick="markPaid('${esc(r.pv)}','${esc(r.emb)}','${esc(r.cli)}','${esc(r.sis)}')">Marcar pagado</button>`;
+  };
+  const estCell=r=>`${r.ent?`<span class="sale-dot">Entregada${r.fe?' '+fx(r.fe):''}</span>`:'<span style="color:var(--amber);font-size:11px;font-weight:600">Sin entrega a&uacute;n</span>'}${r.manual?` <span class="tag-manual">Manual</span>${r.manId?` <button class="btn-row btn-del" title="Quitar vinculaci&oacute;n manual" onclick="deleteManual('${r.manId}')">✕</button>`:''}`:''}`;
+  const nPaid=cnt('paid'),nPend=cnt('pend');
+  const hadFocus=document.activeElement&&document.activeElement.id==='prevQ';
   el.innerHTML=`<div style="border-bottom:1px solid var(--border)">
-    <div class="ep-row" style="cursor:pointer" onclick="togglePrevDet()"><span class="ep-dot" style="background:var(--lime)"></span><span class="ep-name">REFERIDOS CON PREVENTA</span><div class="ep-bar-wrap"></div><span class="ep-count">${all.length}</span><span class="ep-pct">${hist?'+ '+hist+' hist.':''}</span><span class="ep-chev${open?' open':''}">\u25BE</span></div>`+
+    <div class="ep-row" style="cursor:pointer" onclick="togglePrevDet()"><span class="ep-dot" style="background:var(--lime)"></span><span class="ep-name">REFERIDOS CON PREVENTA &middot; TRAZABILIDAD Y PAGO</span><div class="ep-bar-wrap"></div><span class="ep-count">${base.length}</span><span class="ep-pct">${hist?'+ '+hist+' hist.':''}</span><span class="ep-chev${open?' open':''}">▾</span></div>`+
    (open?`<div style="padding:4px 16px 16px">
-    <div style="font-size:12px;color:var(--muted);line-height:1.6;margin:4px 0 12px">Cuentan como <b style="color:var(--cream)">con preventa</b> los referidos que en el reporte traen <b>n&uacute;mero de preventa, sistema o fecha de entrega</b>, o que se cargaron a mano o se recuperaron por el cruce. Los <b>${pmTot}</b> con <b>presupuesto vinculado</b> son cotizaciones sin venta todav&iacute;a: no son preventa. Us&aacute; los filtros de arriba (per&iacute;odo, embajador, puesto) para acotar${hayF?' &mdash; <b style="color:var(--lime)">filtro activo</b>':''}.</div>
-    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">${chip('all','Todos')}${chip('num','Con n&ordm; de preventa')}${chip('sin','Sin n&ordm; (solo sistema/fecha)')}${chip('cruce','Recuperadas por el cruce')}${chip('man','A mano')}</div>
-    <div style="overflow-x:auto"><table class="mt"><tr><th>Cliente (referido)</th><th>Embajador</th><th>N&ordm; preventa</th><th>Sistema</th><th>Entrega</th><th>Fecha consulta</th></tr>`+
-    (shown.length?shown.map(r=>`<tr><td class="name">${_h(r.cli)}</td><td>${_h(r.emb)}</td><td style="${r.pv==='\u2014'?'color:var(--amber)':'font-weight:700'}">${_h(r.pv)}</td><td>${_h(r.sis)}</td><td>${fx(r.fe)}</td><td>${_h((r.fc||'').split(' ')[0]||'\u2014')}</td></tr>`).join(''):'<tr><td colspan="6" style="color:var(--muted);padding:12px 10px">No hay referidos con preventa en este per&iacute;odo.</td></tr>')+
+    <div style="font-size:12px;color:var(--muted);line-height:1.6;margin:4px 0 12px">Embajador &rarr; referido &rarr; preventa &rarr; entrega &rarr; <b style="color:var(--cream)">pago</b>. Cuentan como <b style="color:var(--cream)">con preventa</b> los referidos que traen n&uacute;mero de preventa, sistema o fecha de entrega, o se cargaron a mano o se recuperaron por el cruce. Los <b>${pmTot}</b> con <b>presupuesto vinculado</b> son cotizaciones sin venta: no son preventa. ${base.length} registros &middot; ${cnt('ent')} entregados &middot; <b style="color:var(--green)">${nPaid} pagados</b> &middot; <b style="color:var(--amber)">${nPend} pendientes de pago</b>.${hayF?' <b style="color:var(--lime)">Filtro activo</b> (per&iacute;odo / embajador / puesto de arriba).':''}</div>
+    <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:10px">
+      <input type="text" id="prevQ" class="ep-emb-in" style="width:320px" placeholder="Buscar preventa, referido, embajador, vendedor..." value="${_h(window._prevQ||'')}" oninput="window._prevQ=this.value;paintPrevDet()" autocomplete="off">
+      <button class="btn-add" onclick="openModal()"><svg viewBox="0 0 12 12"><path d="M6 1v10M1 6h10" stroke-width="1.5"/></svg>Agregar vinculaci&oacute;n manual</button>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:6px">${chip('all','Todos')}${chip('ent','Entregados')}${chip('noent','Sin entrega')}${chip('paid','Pagados')}${chip('pend','Pendientes de pago')}${chip('trf','Transferidos entre closers')}</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px"><span style="font-size:11px;color:var(--muted);align-self:center">Origen:</span>${chip('num','Con n&ordm; de preventa')}${chip('sin','Sin n&ordm; (solo sistema/fecha)')}${chip('cruce','Recuperadas por el cruce')}${chip('man','A mano')}</div>
+    ${window._prevFilt==='trf'?`<div class="fn-s" style="margin:0 0 8px"><b style="color:var(--lime)">${cnt('trf')} transferencias:</b> la comisi&oacute;n se divide entre el closer original y el actual.</div>`:''}
+    <div style="overflow:auto;max-height:620px"><table class="mt" id="tPrevDet"><tr><th>#</th><th>Cliente (referido)</th><th>Embajador</th><th>N&ordm; preventa</th><th>Sistema</th><th>Closer original</th><th>Closer actual</th>${vk?'<th>Vendedor preventa</th>':''}<th>Especialidad</th><th>Fecha consulta</th><th>Estado</th><th class="r">Pago</th></tr>`+
+    (shown.length?shown.map((r,i)=>`<tr><td class="r" style="color:var(--muted)">${i+1}</td><td class="name">${_h(r.cli)}</td><td>${_h(r.emb)}</td><td style="${r.pv==='—'?'color:var(--amber)':'font-weight:700'}">${_h(r.pv)}</td><td>${_h(r.sis)}</td><td class="name">${_h(r.co)}</td><td class="name">${_h(r.vend)}${r.trf?' <span class="tag-manual" title="Transferido: dividir comisión">Transferido</span>':''}</td>${vk?`<td class="name">${_h(r.vendPV)}</td>`:''}<td>${_h(r.esp)}</td><td>${_h((r.fc||'').split(' ')[0]||'—')}</td><td>${estCell(r)}</td><td class="r">${pagoCell(r)}</td></tr>`).join(''):`<tr><td colspan="${vk?12:11}" style="color:var(--muted);padding:12px 10px">Sin resultados.</td></tr>`)+
     `</table></div></div>`:'')+`</div>`;
+  if(hadFocus){const i=document.getElementById('prevQ');if(i){i.focus();const l=i.value.length;try{i.setSelectionRange(l,l);}catch(e){}}}
 }
 /* ════ ACTIVIDAD DE REFERIDOS: cargados por día · embajadores activos por semana · con preventa ════ */
 const _vLabV={id:'vLabV',afterDatasetsDraw(ch){const c=ch.ctx;c.save();c.fillStyle='#fff';c.font='700 12px "DIN Next LT Pro","Barlow",sans-serif';c.textAlign='center';c.textBaseline='bottom';
@@ -2251,7 +2263,7 @@ function paintVentasKpi(k){
 }
 /* Navegación desde KPIs */
 window.mtGo=function(v){mtView(v);};
-window.tzGo=function(f){_tzFilter=f;mtView('traza');paintTraza();setTimeout(()=>{const b=document.getElementById('traza-box');if(b)b.scrollIntoView({behavior:'smooth',block:'start'});},120);};
+window.tzGo=function(f){window._prevFilt=({all:'all',ent:'ent',sin:'noent',paid:'paid',pend:'pend',trf:'trf'})[f]||'all';goPrevDet();};
 window.goCed=function(from){window._cedFrom=from||'closer';mtView('ced');paintCed();};
 let _cedF='all',_cedQ='';
 function setCedF(f){_cedF=f;paintCed();}
@@ -2361,7 +2373,7 @@ function toggleClAll(){_clAll=!_clAll;paintClosers();}
 /* Trazabilidad: preventas + pagos en un solo cuadro */
 function _feKey(fe){if(!fe)return '';const p=fe.split('/');return p.length===3?p[2]+p[1]+p[0]:'';}
 let _tzFilter='all';
-function setTzF(f){_tzFilter=f;paintTraza();}
+function setTzF(f){window._prevFilt=f;paintPrevDet();}
 function renderPrevDet(k){
   window._prevDet=k.prevDet||[];window._vendKey=k.vendKey||null;
   // Ranking de vendedores de preventa (solo si el reporte trae la columna)
@@ -2382,31 +2394,7 @@ function trazaRows(){
   (window._entDet||[]).filter(r=>r.manual).forEach(r=>rows.push({emb:r.emb,ref:r.ref,pv:r.pv,sis:r.sis,fe:r.fe&&r.fe!=='—'?r.fe:'',vend:'—',co:'—',vendPV:'',esp:'—',manual:true,manId:r.manId,motivo:r.motivo,paid:isPaid(r.pv)}));
   return rows.map(r=>({...r,trf:!!r.co&&r.co!=='—'&&r.co!==r.vend&&r.vend!=='(sin asignar)',ent:!!r.fe||r.manual,pe:r.paid?(_pagos.find(p=>p.preventa===r.pv)||null):null}));
 }
-function paintTraza(){
-  const box=document.getElementById('traza-box');if(!box)return;
-  setTimeout(()=>{try{paintVentasKpi();}catch(e){}},0);
-  const all=trazaRows();
-  box.style.display=all.length?'block':'none';
-  const vk=window._vendKey;
-  const cnt={all:all.length,ent:all.filter(r=>r.ent).length,sin:all.filter(r=>!r.ent).length,paid:all.filter(r=>r.paid).length,pend:all.filter(r=>r.ent&&!r.paid).length,trf:all.filter(r=>r.trf).length};
-  const btn=(f,l)=>`<button class="cl-btn${_tzFilter===f?' active':''}" onclick="setTzF('${f}')">${l} (${cnt[f]})</button>`;
-  document.getElementById('tzF').innerHTML=btn('all','Todas')+btn('ent','Entregadas')+btn('sin','Sin entrega')+btn('paid','Pagadas')+btn('pend','Pendientes de pago')+btn('trf','Transferidas entre closers');
-  document.getElementById('tzNote').innerHTML=(_tzFilter==='trf'?`<b style="color:var(--lime)">${cnt.trf} transferencias:</b> la comisión de cada una se divide entre el closer original y el closer actual.<br>`:'')+`${cnt.all} registros (preventas + manuales) &middot; ${cnt.ent} entregados &middot; ${cnt.paid} pagadas &middot; ${cnt.pend} pendientes de pago. Las vinculaciones manuales (c&oacute;nyuge, otro nombre) llevan la marca <span class="tag-manual">Manual</span>.`;
-  const q=(document.getElementById('tzQ').value||'').toLowerCase().trim();
-  const rows=all.filter(r=>(_tzFilter==='all'||(_tzFilter==='ent'&&r.ent)||(_tzFilter==='sin'&&!r.ent)||(_tzFilter==='paid'&&r.paid)||(_tzFilter==='pend'&&r.ent&&!r.paid)||(_tzFilter==='trf'&&r.trf))
-      &&(!q||[r.pv,r.ref,r.emb,r.vend,r.co,r.vendPV,r.esp,r.sis,r.fe,r.ent?'entregada':'sin entrega',r.paid?'pagado':(r.ent?'pendiente':'')].join(' ').toLowerCase().includes(q)))
-    .sort((a,b)=>(b.ent?1:0)-(a.ent?1:0)||_feKey(b.fe).localeCompare(_feKey(a.fe)));
-  const pagoCell=r=>{
-    if(!r.ent)return '<span style="color:var(--muted);font-size:11px">—</span>';
-    if(r.paid)return `<span class="tag-paid">✓ Pagado${r.pe&&r.pe.fecha_pago?' '+_h(r.pe.fecha_pago):''}</span>${r.pe?` <button class="btn-row btn-del" title="Deshacer pago" onclick="unmarkPaid('${r.pe.id}','${esc(r.pv)}')">↶</button>`:''}`;
-    return `<button class="btn-row btn-mark-paid" onclick="markPaid('${esc(r.pv)}','${esc(r.emb)}','${esc(r.ref)}','${esc(r.sis)}')">Marcar pagado</button>`;
-  };
-  const estCell=r=>`${r.ent?`<span class="sale-dot">Entregada${r.fe?' '+_h(r.fe):''}</span>`:'<span style="color:var(--amber);font-size:11px;font-weight:600">Sin entrega a&uacute;n</span>'}${r.manual?` <span class="tag-manual">Manual</span> <button class="btn-row btn-del" title="Quitar vinculaci&oacute;n manual" onclick="deleteManual('${r.manId}')">✕</button>`:''}`;
-  document.getElementById('tTraza').innerHTML=
-   `<tr><th>#</th><th>Embajador</th><th>Referido</th><th>PV</th><th>Sistema</th><th>Closer original</th><th>Closer actual</th>${vk?'<th>Vendedor preventa</th>':''}<th>Especialidad</th><th>Estado</th><th class="r">Pago</th></tr>`+
-   rows.map((r,i)=>`<tr><td class="r" style="color:var(--muted)">${i+1}</td><td class="name">${_h(r.emb)}</td><td>${_h(r.ref)}</td><td class="lime">${_h(r.pv)}</td><td>${_h(r.sis)}</td><td class="name">${_h(r.co)}</td><td class="name">${_h(r.vend)}${r.trf?' <span class="tag-manual" title="Referido transferido: dividir comisión entre closer original y actual">Transferido</span>':''}</td>${vk?`<td class="name">${_h(r.vendPV)}</td>`:''}<td>${_h(r.esp)}</td><td>${estCell(r)}</td><td class="r">${pagoCell(r)}</td></tr>`).join('')
-   +(rows.length?'':`<tr><td colspan="${vk?11:10}" style="color:var(--muted);padding:14px 10px">Sin resultados.</td></tr>`);
-}
+function paintTraza(){setTimeout(()=>{try{paintVentasKpi();}catch(e){}},0);try{paintPrevDet();}catch(e){}}
 
 
 /* ════ TOP EMBAJADORES — ENTREGAS (período + ventas manuales) ════ */
