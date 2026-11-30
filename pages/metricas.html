@@ -551,7 +551,7 @@ CREATE POLICY "auth_all" ON emb_tramites FOR ALL TO authenticated USING (true) W
     <div class="upload-card" id="uc-reg"><input class="uc-input" type="file" accept=".csv,.xls,.xlsx,.txt" onchange="loadMet(this,'reg')">
       <div class="uc-icon"><svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75"/></svg></div>
       <div class="uc-title">Registro de Embajadores</div>
-      <div class="uc-desc">Embajadores.xls &middot; con DNI, Tipo, Nombre, Apellido y Link</div>
+      <div class="uc-desc">Embajadores.xls &middot; con DNI, Nombre, Unidad, Puesto, Tipo, Link Embajador / Link Gestión, Mail, Fecha Carga y Activo Visma</div>
       <div class="uc-name" id="uc-reg-n"></div>
     </div>
     <div class="upload-card" id="uc-ref"><input class="uc-input" type="file" accept=".csv,.xls,.txt" onchange="loadMet(this,'ref')">
@@ -989,7 +989,7 @@ function parseCSV(t){
   });
 }
 const MF={reg:null,ref:null,pv:null,pvv:null,lead:null};
-/* ════ LECTOR DEL PADRÓN (Fecha Carga · DNI · Tipo · Unidad · Puesto · Nombre · Apellido · Mail · Activo Visma · Link · copialink) ════ */
+/* ════ LECTOR DEL PADRÓN (versión actual: DNI · Nombre · Unidad · Puesto · Tipo · Link Embajador · LinkEmbajador · Link Gestión · LinkGestion · Mail · Fecha Carga · Activo Visma; versiones viejas: Pkey · Apellido · Link · copialink) ════ */
 const _nk=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\s+/g,' ').trim().toLowerCase();
 function parseDelimited(text){
   text=text.replace(/^\uFEFF/,'').replace(/\r\n?/g,'\n');
@@ -1039,11 +1039,15 @@ function normPadron(rows){
   const out=[];
   rows.forEach(r=>{
     const g=(...names)=>{for(const n of names){const k=Object.keys(r).find(x=>_nk(x)===_nk(n));if(k!==undefined&&String(r[k]).trim()!=='')return String(r[k]).trim();}return '';};
-    const link=g('Link','copialink');
-    const m=link.match(/pkey=([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})/i);
+    // El link puede venir en 'Link', 'copialink', 'Link Embajador', 'LinkEmbajador', 'Link Gestión' o 'LinkGestion' (a veces vacíos): se toma el primero que traiga el pkey
+    const RX=/pkey=([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})/i;
+    let m=null;
+    for(const n of ['Link Embajador','LinkEmbajador','Link Gestión','LinkGestion','Link','copialink']){m=g(n).match(RX);if(m)break;}
+    if(!m){for(const k of Object.keys(r)){const mm=String(r[k]).match(RX);if(mm){m=mm;break;}}}
     const pkey=(m?m[1]:g('Pkey')).toUpperCase();
     if(!pkey)return;
-    out.push({Pkey:pkey,Nombre:g('Nombre'),Apellido:g('Apellido'),DNI:g('DNI').replace(/\.0+$/,''),Tipo:g('Tipo'),
+    out.push({Pkey:pkey,Nombre:g('Nombre'),Apellido:g('Apellido'),   // si el padrón trae solo 'Nombre' (nombre completo), Apellido queda vacío y se muestra completo
+      Activo:g('Activo Visma','Activo'),DNI:g('DNI').replace(/\.0+$/,''),Tipo:g('Tipo'),
       unidad:g('Unidad'),puesto:g('Puesto'),Fecha:g('Fecha Carga','Fecha')});
   });
   return out;
@@ -1059,7 +1063,7 @@ function loadMet(inp,k){
   if(k==='reg'){      // el padrón se lee con el lector flexible (xlsx / html / csv / tsv)
     readTable(f).then(rows=>{
       const reg=normPadron(rows);
-      if(!reg.length){alert('No encontré registros válidos en el archivo. Revisá que tenga las columnas DNI, Tipo, Nombre, Apellido y Link.');return;}
+      if(!reg.length){alert('No encontré registros válidos en el archivo. Revisá que tenga las columnas DNI, Nombre, Tipo y Link Embajador (o Link Gestión).');return;}
       MF.reg=reg;done();
     }).catch(e=>alert('No se pudo leer el archivo: '+e.message));
     return;
