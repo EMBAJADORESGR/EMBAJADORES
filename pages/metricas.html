@@ -200,6 +200,8 @@ body.vista-com #comNote,body.vista-com #comSum{display:none!important;}
 .ep-date-in:focus{border-color:var(--lime);}
 .ep-emb-in{background:var(--card);border:1px solid var(--border);border-radius:5px;color:var(--cream);font-size:11px;padding:3px 9px;outline:none;width:160px;}
 .ep-emb-in:focus{border-color:var(--lime);}
+select.ep-emb-in{color-scheme:dark;cursor:pointer;}
+select.ep-emb-in option{background:#1b1b1b;background:var(--ink2,#1b1b1b);color:#fff;}
 .ep-emb-in::placeholder{color:var(--muted);}
 .ep-filt-div{width:1px;height:14px;background:var(--border);margin:0 2px;}
 .ep-filt-clr{background:none;border:none;color:var(--muted);cursor:pointer;font-size:12px;padding:2px 4px;border-radius:4px;transition:color .15s;}
@@ -1928,7 +1930,19 @@ function renderEstBody(est, estDet, total){
   addTips();
 }
 
+function fillEstSelects(){
+  const D=window._estDetFull||{};const pu=new Set(),cl=new Set();
+  Object.values(D).forEach(rows=>rows.forEach(r=>{pu.add(puRow(r));cl.add(r.closer||'(sin asignar)');}));
+  const fill=(id,set,all,lab,srt)=>{const e=document.getElementById(id);if(!e)return;const cur=e.value;
+    const opts=[...set].sort(srt);
+    if(e.options.length-1===opts.length&&opts.every((x,i)=>e.options[i+1].value===x))return;
+    e.innerHTML=`<option value="all">${all}</option>`+opts.map(x=>`<option value="${_h(x)}">${lab(x)}</option>`).join('');
+    e.value=[...e.options].some(o=>o.value===cur)?cur:'all';};
+  fill('epFiltPu',pu,'Todos los puestos',x=>_h(x),(a,b)=>(a==='Sin puesto')-(b==='Sin puesto')||a.localeCompare(b,'es'));
+  fill('epFiltCl',cl,'Todos los vendedores',x=>x==='(sin asignar)'?'Sin vendedor asignado':_h(x),(a,b)=>(a==='(sin asignar)')-(b==='(sin asignar)')||a.localeCompare(b,'es'));
+}
 function filterEstados(){
+  try{fillEstSelects();}catch(e){}
   const desde=document.getElementById('epFiltDesde')?.value;
   const hasta=document.getElementById('epFiltHasta')?.value;
   const emb=(document.getElementById('epFiltEmb')?.value||'').trim().toLowerCase();
