@@ -1124,11 +1124,12 @@ function calcKPIs(ref,pv,reg){
   const normEst=s=>{s=(s||'Sin estado').trim();if(s.includes('DNI'))return'Vinculado (DNI)';if(s.includes('Vinculado'))return'Pres. vinculado';return s||'Sin estado';};
   const embTipoMap={};ref.forEach(r=>{embTipoMap[r._e]=r._t;});const _nk=s=>String(s||'').trim().toLowerCase().replace(/\s+/g,' ');const embTipoNk={};ref.forEach(r=>{embTipoNk[_nk(r._e)]=r._t;});
   const est={},estDet={};
+  const _vk0=(()=>{for(const r of pv){const k=Object.keys(r).find(c=>/vend/i.test(c)&&!/closer/i.test(c));if(k)return k;}return null;})();
   pv.forEach(r=>{
     const s=normEst(r['Estado']);
     est[s]=(est[s]||0)+1;
     if(!estDet[s])estDet[s]=[];
-    estDet[s].push({id:+r['ID'],man:!!r._man,sis:r._sis||'',nombre:(r['NOMBRE']||'').trim(),apellido:(r['APELLIDO']||'').trim(),emb:r._e||'',tipo:embTipoMap[r._e]||'Empleado',pv:r._pv||'',fc:r['FECHA CONSULTA']||''});
+    estDet[s].push({id:+r['ID'],man:!!r._man,sis:r._sis||'',nombre:(r['NOMBRE']||'').trim(),apellido:(r['APELLIDO']||'').trim(),emb:r._e||'',tipo:embTipoMap[r._e]||'Empleado',pv:r._pv||'',fc:r['FECHA CONSULTA']||'',closer:((r['CLOSER']||'').trim())||((r._v&&_vk0?(r[_vk0]||'').trim():''))||'(sin asignar)',co:((r._co||'').trim())});
   });
   const ops={};ref.forEach(r=>{ops[r._op]=(ops[r._op]||0)+1;});
   const tm={};ref.forEach(r=>{tm[r._tm]=(tm[r._tm]||0)+1;});
@@ -1165,6 +1166,7 @@ function calcKPIs(ref,pv,reg){
     if(!_cl[c].by[cat])_cl[c].by[cat]={ref:0,prev:0,ent:0};
     _cl[c].ref++;_cl[c].by[cat].ref++;
     if(r._v){_cl[c].prev++;_cl[c].by[cat].prev++;}
+    if(normEst(r['Estado'])==='Finalizado'){_cl[c].fin=(_cl[c].fin||0)+1;_cl[c].by[cat].fin=(_cl[c].by[cat].fin||0)+1;if(r._v){_cl[c].finPv=(_cl[c].finPv||0)+1;}}
     if(!rg&&r._v&&r._fe){_cl[c].ent++;_cl[c].by[cat].ent++;}
     const co=(r._co||'').trim();
     if(co&&co!==c&&c!=='(sin asignar)'){            // transferido: el original cedió, el actual recibió
@@ -1849,6 +1851,8 @@ function renderEstadosPanel(est, estDet, total){
   Object.values(estDet).forEach(rows=>rows.forEach(r=>{if(r.emb)allEmbs.add(r.emb);}));
   const embOpts=[...allEmbs].sort().map(e=>`<option value="${e}">`).join('');
   const puSet=new Set();Object.values(estDet).forEach(rows=>rows.forEach(r=>puSet.add(puRow(r))));
+  const clSet=new Set();Object.values(estDet).forEach(rows=>rows.forEach(r=>{if(r.closer)clSet.add(r.closer);}));
+  const clOpts=[...clSet].sort((a,b)=>(a==='(sin asignar)')-(b==='(sin asignar)')||a.localeCompare(b,'es')).map(x=>`<option value="${_h(x)}">${x==='(sin asignar)'?'Sin vendedor asignado':_h(x)}</option>`).join('');
   const puOpts=[...puSet].sort((a,b)=>(a==='Sin puesto')-(b==='Sin puesto')||a.localeCompare(b,'es')).map(x=>`<option value="${_h(x)}">${_h(x)}</option>`).join('');
 
   el.innerHTML=`<div class="ep-hdr">
@@ -1857,6 +1861,7 @@ function renderEstadosPanel(est, estDet, total){
       <input type="text" id="epFiltEmb" class="ep-emb-in" list="epEmbList" placeholder="Embajador..." oninput="filterEstados()" autocomplete="off">
       <datalist id="epEmbList">${embOpts}</datalist>
       <select id="epFiltPu" class="ep-emb-in" style="width:auto" onchange="filterEstados()"><option value="all">Todos los puestos</option>${puOpts}</select>
+      <select id="epFiltCl" class="ep-emb-in" style="width:auto" onchange="filterEstados()" title="Filtrar por vendedor (closer actual)"><option value="all">Todos los vendedores</option>${clOpts}</select>
       <span class="ep-filt-div"></span>
       <button class="cl-btn" onclick="epPreset('today')">Hoy</button>
       <button class="cl-btn" onclick="epPreset('yesterday')">Ayer</button>
@@ -1928,6 +1933,7 @@ function filterEstados(){
   const hasta=document.getElementById('epFiltHasta')?.value;
   const emb=(document.getElementById('epFiltEmb')?.value||'').trim().toLowerCase();
   const pu=document.getElementById('epFiltPu')?.value||'all';
+  const cl=document.getElementById('epFiltCl')?.value||'all';
   const puCnt={};
   const lbl=document.getElementById('epTotalLbl');
   if(!window._estDetFull) return;
@@ -1939,6 +1945,7 @@ function filterEstados(){
     const base=rows.filter(r=>{
       // filtro por embajador (siempre se aplica)
       if(emb && !(r.emb||'').toLowerCase().includes(emb)) return false;
+      if(cl!=='all' && (r.closer||'(sin asignar)')!==cl) return false;
       // filtro por fecha (solo si hay fecha válida)
       const ts=parseFC(r.fc);
       if(ts){
@@ -1952,7 +1959,7 @@ function filterEstados(){
     if(fr.length){filtEst[s]=fr.length;filtDet[s]=fr;}
   });
   const filtTotal=Object.values(filtEst).reduce((a,b)=>a+b,0);
-  const hayFiltro=emb||desde||hasta||pu!=='all';
+  const hayFiltro=emb||desde||hasta||pu!=='all'||cl!=='all';
   if(lbl) lbl.textContent=(!hayFiltro||filtTotal===window._estTotal)?`${filtTotal} en total`:`${filtTotal} de ${window._estTotal}`;
   renderEstBody(filtEst, filtDet, filtTotal);
   try{paintPrevDet();}catch(e){}
@@ -1966,6 +1973,8 @@ function filterEstados(){
        `<span style="font-size:11px;color:var(--muted);margin-left:auto">${tot-ext} de empleados &middot; ${ext} de externos${sp?` &middot; ${sp} sin puesto identificado`:''}</span>`
        :`<span style="font-size:11px;color:var(--muted)">Sin referidos en este per&iacute;odo.</span>`);
   }
+  // Si filtró por vendedor → abrir los finalizados (el control típico)
+  if(cl!=='all'&&!emb){const d=document.getElementById('epdet_Finalizado'),c=document.getElementById('epchev_Finalizado');if(d)d.classList.add('open');if(c)c.classList.add('open');}
   // Si filtró por embajador → auto-expandir todos los estados
   if(emb){
     document.querySelectorAll('#ep-body .ep-detail').forEach(d=>d.classList.add('open'));
@@ -1981,6 +1990,7 @@ function clearEstFilter(){
   if(h) h.value='';
   if(eb) eb.value='';
   const pf=document.getElementById('epFiltPu');if(pf)pf.value='all';
+  const cf=document.getElementById('epFiltCl');if(cf)cf.value='all';
   filterEstados();
 }
 
@@ -1989,10 +1999,10 @@ function buildEstDetTable(rows){
   // Ordenar por fecha más reciente
   const parseFC=s=>{if(!s)return 0;const ds=s.split(' ')[0];const p=ds.split('/');return p.length===3?new Date(+p[2],+p[1]-1,+p[0]).getTime():0;};
   rows=rows.slice().sort((a,b)=>parseFC(b.fc)-parseFC(a.fc));
-  let t=`<table class="ep-dt"><thead><tr><th>Apellido y nombre</th><th>Embajador</th><th>Puesto</th><th>Preventa</th><th>Fecha consulta</th><th></th></tr></thead><tbody>`;
+  let t=`<table class="ep-dt"><thead><tr><th>Apellido y nombre</th><th>Embajador</th><th>Puesto</th><th>Vendedor</th><th>Preventa</th><th>Fecha consulta</th><th></th></tr></thead><tbody>`;
   rows.forEach(r=>{
     const ec=r.tipo==='Externo'?'color:#ffffff':r.tipo==='Manual'?'color:var(--muted)':'color:var(--lime)';
-    t+=`<tr><td class="name">${r.apellido}${r.nombre?' '+r.nombre:''}</td><td style="${ec}">${r.emb||'—'}</td><td>${r.tipo==='Externo'?'<span style="color:var(--muted);font-size:10px">Externo</span>':puTag(r.emb)}</td><td class="pv">${r.pv||'—'}${r.man?'<span class="man" title="Cargada a mano">✎ manual</span>':''}</td><td>${r.fc||'—'}</td><td><button class="pv-edit" title="Cargar o corregir la preventa a mano" onclick="event.stopPropagation();openPvEdit(${r.id})"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"/></svg></button></td></tr>`;
+    t+=`<tr><td class="name">${r.apellido}${r.nombre?' '+r.nombre:''}</td><td style="${ec}">${r.emb||'—'}</td><td>${r.tipo==='Externo'?'<span style="color:var(--muted);font-size:10px">Externo</span>':puTag(r.emb)}</td><td>${r.closer&&r.closer!=='(sin asignar)'?_h(r.closer):'<span style="color:var(--muted);font-size:11px">sin asignar</span>'}</td><td class="pv">${r.pv||'—'}${r.man?'<span class="man" title="Cargada a mano">✎ manual</span>':''}</td><td>${r.fc||'—'}</td><td><button class="pv-edit" title="Cargar o corregir la preventa a mano" onclick="event.stopPropagation();openPvEdit(${r.id})"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"/></svg></button></td></tr>`;
   });
   return t+'</tbody></table>';
 }
@@ -2085,6 +2095,7 @@ function paintPrevDet(){
   const desde=document.getElementById('epFiltDesde')?.value,hasta=document.getElementById('epFiltHasta')?.value;
   const emb=(document.getElementById('epFiltEmb')?.value||'').trim().toLowerCase();
   const pu=document.getElementById('epFiltPu')?.value||'all';
+  const clF=document.getElementById('epFiltCl')?.value||'all';
   const parseFC=v=>{if(!v)return 0;const p=String(v).split(' ')[0].split('/');return p.length===3?new Date(+p[2],+p[1]-1,+p[0]).getTime():0;};
   const parseISO=v=>{if(!v)return null;const[y,m,d]=v.split('-').map(Number);return new Date(y,m-1,d).getTime();};
   const td=parseISO(desde),th=parseISO(hasta),etp=k.embTipoMap||{};
@@ -2105,12 +2116,13 @@ function paintPrevDet(){
   const base=rows.concat(manDet).filter(r=>{
     if(emb&&!(r.emb||'').toLowerCase().includes(emb))return false;
     if(pu!=='all'&&puRow({tipo:r.tipo,emb:r.emb})!==pu)return false;
+    if(clF!=='all'&&(r.vend||'(sin asignar)')!==clF)return false;
     const ts=parseFC(r.fc);
     if(ts){if(td!==null&&ts<td)return false;if(th!==null&&ts>th+86399999)return false;}
     else if(td!==null||th!==null){ if(r.k!=='man')return false; }
     return true;
   });
-  const hayF=!!(emb||desde||hasta||pu!=='all');
+  const hayF=!!(emb||desde||hasta||pu!=='all'||clF!=='all');
   const hist=hayF?0:Math.max(0,(k.totalEnt||0)-(k.entSis||0)-manDet.length);
   const M={all:()=>true,ent:r=>r.ent,noent:r=>!r.ent,paid:r=>r.paid,pend:r=>r.ent&&!r.paid,trf:r=>r.trf,num:r=>r.k==='num',sin:r=>r.k==='sin',cruce:r=>r.k==='cruce',man:r=>r.k==='man'};
   const cnt=x=>base.filter(M[x]).length;
@@ -2264,6 +2276,8 @@ function paintVentasKpi(k){
 /* Navegación desde KPIs */
 window.mtGo=function(v){mtView(v);};
 window.tzGo=function(f){window._prevFilt=({all:'all',ent:'ent',sin:'noent',paid:'paid',pend:'pend',trf:'trf'})[f]||'all';goPrevDet();};
+window.goFinCl=function(c){window._prevOpen=false;mtView('est');setTimeout(function(){const e=document.getElementById('epFiltCl');if(e){if(![...e.options].some(o=>o.value===c)){const o=document.createElement('option');o.value=c;o.textContent=c;e.appendChild(o);}e.value=c;}
+  const em=document.getElementById('epFiltEmb');if(em)em.value='';filterEstados();const d=document.getElementById('epdet_Finalizado');if(d){d.scrollIntoView({behavior:'smooth',block:'center'});}},120);};
 window.goCed=function(from){window._cedFrom=from||'closer';mtView('ced');paintCed();};
 let _cedF='all',_cedQ='';
 function setCedF(f){_cedF=f;paintCed();}
@@ -2330,7 +2344,7 @@ function closersHTML(list,sort,all,esp){
   const base=list.map(c=>{
     if(esp==='all')return c;
     const s=c.by&&c.by[esp];
-    return s?{...c,ref:s.ref,prev:s.prev,ent:s.ent}:null;
+    return s?{...c,ref:s.ref,prev:s.prev,ent:s.ent,fin:s.fin||0}:null;
   }).filter(Boolean).filter(c=>_clPu==='all'||(c.closer!==SA&&puName(c.closer)===_clPu));
   const ord={ent:['ent','prev','ref'],prev:['prev','ent','ref'],ref:['ref','prev','ent']}[sort]||['ent','prev','ref'];
   const cmp=(a,b)=>(b[ord[0]]-a[ord[0]])||(b[ord[1]]-a[ord[1]])||(b[ord[2]]-a[ord[2]])||a.closer.localeCompare(b.closer,'es');
@@ -2339,13 +2353,14 @@ function closersHTML(list,sort,all,esp){
   const shown=all?rows:(()=>{const top=con.slice(0,15);return sa.length?[...top,...sa]:top;})();
   const pc=(x,ref)=>ref?Math.round(x/ref*100)+'%':'—';
   const cell=(x,ref,dot)=>x?`<span class="${dot?'sale-dot':''}" style="${dot?'':'color:var(--cream);font-weight:600'}">${x}</span> <span style="color:var(--muted);font-size:11px">de ${ref} &middot; ${pc(x,ref)}</span>`:`<span style="color:var(--muted);font-size:11px">0 de ${ref}</span>`;
+  const finCell=r=>{if(r.closer===SA&&!r.fin)return '<span style="color:var(--muted)">&mdash;</span>';const f=r.fin||0;if(!f)return `<span style="color:var(--muted);font-size:11px">0 de ${r.ref}</span>`;return `<a href="#" class="fin-lnk" data-cl="${_h(r.closer)}" onclick="goFinCl(this.dataset.cl);return false" title="Ver los ${f} finalizados de ${_h(r.closer==='(sin asignar)'?'sin asignar':r.closer)}"><b style="color:var(--amber)">${f}</b></a> <span style="color:var(--muted);font-size:11px">de ${r.ref} &middot; ${pc(f,r.ref)}</span>`;};
   const man=(esp==='all'&&_clPu==='all')?(window._closersMan||0):0;
-  const T={ref:base.reduce((s,c)=>s+c.ref,0),prev:base.reduce((s,c)=>s+c.prev,0)+man,ent:base.reduce((s,c)=>s+c.ent,0)+man,out:base.reduce((s,c)=>s+c.out,0),outEnt:base.reduce((s,c)=>s+c.outEnt,0)};
-  const manRow=man?`<tr style="opacity:.85"><td></td><td class="name">Ventas manuales (sin vendedor)</td><td>&mdash;</td><td>&mdash;</td><td class="r" style="color:var(--muted)">&mdash;</td><td class="r"><span style="color:var(--cream);font-weight:600">${man}</span></td><td class="r"><span class="sale-dot">${man}</span></td><td class="r">&mdash;</td><td class="r">&mdash;</td></tr>`:'';
-  const totRow=`<tr style="border-top:2px solid var(--l20)"><td></td><td class="name" style="color:var(--lime)">TOTAL (todos los vendedores${esp==='all'&&_clPu==='all'?'':' de este filtro'})</td><td></td><td></td><td class="lime r">${T.ref}</td><td class="r" style="color:var(--cream);font-weight:700">${T.prev}</td><td class="r"><span class="sale-dot">${T.ent}</span></td><td class="r">${T.out?T.out+' <span style="color:var(--muted);font-size:11px">('+T.outEnt+' ent.)</span>':'&mdash;'}</td><td class="r">${T.out?T.out+' <span style="color:var(--muted);font-size:11px">('+T.outEnt+' ent.)</span>':'&mdash;'}</td></tr>`;
-  return `<tr><th>#</th><th>Vendedor</th><th>Puesto</th><th>Especialidad</th><th class="r">Referidos recibidos</th><th class="r">Con preventa</th><th class="r">Con entrega</th><th class="r" title="Referidos que recibió y pasó a otro vendedor (entregas entre paréntesis)">Cedidos</th><th class="r" title="Referidos que le pasaron otros vendedores (entregas entre paréntesis)">Recibidos por traspaso</th></tr>`+
-    shown.map((r,i)=>{const isSA=r.closer===SA;return `<tr${isSA?' style="opacity:.75"':''}><td class="r" style="color:var(--muted)">${isSA?'':(i+1)}</td><td class="name">${isSA?'Sin vendedor asignado a&uacute;n':_h(r.closer)}</td><td>${isSA?'':puTag(r.closer)}</td><td>${_h(r.esp)}</td><td class="lime r">${r.ref}</td><td class="r">${cell(r.prev,r.ref,false)}</td><td class="r">${cell(r.ent,r.ref,true)}</td><td class="r">${r.out?`<span style="color:var(--amber)">${r.out}</span> <span style="color:var(--muted);font-size:11px">(${r.outEnt} ent.)</span>`:'<span style="color:var(--muted)">—</span>'}</td><td class="r">${r.inn?`<span style="color:var(--cream);font-weight:600">${r.inn}</span> <span style="color:var(--muted);font-size:11px">(${r.innEnt} ent.)</span>`:'<span style="color:var(--muted)">—</span>'}</td></tr>`;}).join('')
-    +manRow+(rows.length?totRow:`<tr><td colspan="9" style="color:var(--muted);padding:14px 10px">Sin vendedores para esta especialidad en el per&iacute;odo.</td></tr>`);
+  const T={ref:base.reduce((s,c)=>s+c.ref,0),prev:base.reduce((s,c)=>s+c.prev,0)+man,ent:base.reduce((s,c)=>s+c.ent,0)+man,fin:base.reduce((s,c)=>s+(c.fin||0),0),out:base.reduce((s,c)=>s+c.out,0),outEnt:base.reduce((s,c)=>s+c.outEnt,0)};
+  const manRow=man?`<tr style="opacity:.85"><td></td><td class="name">Ventas manuales (sin vendedor)</td><td>&mdash;</td><td>&mdash;</td><td class="r" style="color:var(--muted)">&mdash;</td><td class="r"><span style="color:var(--cream);font-weight:600">${man}</span></td><td class="r"><span class="sale-dot">${man}</span></td><td class="r">&mdash;</td><td class="r">&mdash;</td><td class="r">&mdash;</td></tr>`:'';
+  const totRow=`<tr style="border-top:2px solid var(--l20)"><td></td><td class="name" style="color:var(--lime)">TOTAL (todos los vendedores${esp==='all'&&_clPu==='all'?'':' de este filtro'})</td><td></td><td></td><td class="lime r">${T.ref}</td><td class="r" style="color:var(--cream);font-weight:700">${T.prev}</td><td class="r"><span class="sale-dot">${T.ent}</span></td><td class="r" style="color:var(--amber);font-weight:700">${T.fin}</td><td class="r">${T.out?T.out+' <span style="color:var(--muted);font-size:11px">('+T.outEnt+' ent.)</span>':'&mdash;'}</td><td class="r">${T.out?T.out+' <span style="color:var(--muted);font-size:11px">('+T.outEnt+' ent.)</span>':'&mdash;'}</td></tr>`;
+  return `<tr><th>#</th><th>Vendedor</th><th>Puesto</th><th>Especialidad</th><th class="r">Referidos recibidos</th><th class="r">Con preventa</th><th class="r">Con entrega</th><th class="r" title="Referidos que quedaron en estado FINALIZADO (no avanzaron). Tocá el número para ver cuáles son">Finalizados</th><th class="r" title="Referidos que recibió y pasó a otro vendedor (entregas entre paréntesis)">Cedidos</th><th class="r" title="Referidos que le pasaron otros vendedores (entregas entre paréntesis)">Recibidos por traspaso</th></tr>`+
+    shown.map((r,i)=>{const isSA=r.closer===SA;return `<tr${isSA?' style="opacity:.75"':''}><td class="r" style="color:var(--muted)">${isSA?'':(i+1)}</td><td class="name">${isSA?'Sin vendedor asignado a&uacute;n':_h(r.closer)}</td><td>${isSA?'':puTag(r.closer)}</td><td>${_h(r.esp)}</td><td class="lime r">${r.ref}</td><td class="r">${cell(r.prev,r.ref,false)}</td><td class="r">${cell(r.ent,r.ref,true)}</td><td class="r">${finCell(r)}</td><td class="r">${r.out?`<span style="color:var(--amber)">${r.out}</span> <span style="color:var(--muted);font-size:11px">(${r.outEnt} ent.)</span>`:'<span style="color:var(--muted)">—</span>'}</td><td class="r">${r.inn?`<span style="color:var(--cream);font-weight:600">${r.inn}</span> <span style="color:var(--muted);font-size:11px">(${r.innEnt} ent.)</span>`:'<span style="color:var(--muted)">—</span>'}</td></tr>`;}).join('')
+    +manRow+(rows.length?totRow:`<tr><td colspan="10" style="color:var(--muted);padding:14px 10px">Sin vendedores para esta especialidad en el per&iacute;odo.</td></tr>`);
 }
 function renderClosers(k){
   const box=document.getElementById('closers-box');if(!box)return;
