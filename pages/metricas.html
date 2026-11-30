@@ -1209,7 +1209,8 @@ function calcKPIs(ref,pv,reg){
     ref:`${(r['NOMBRE']||'').trim()} ${(r['APELLIDO']||'').trim()}`,emb:r._e,
     closer:((r['CLOSER']||'').trim())||'(sin asignar)',co:((r._co||'').trim())||((r['CLOSER']||'').trim())||'(sin asignar)',
     esp:espDe((r['PERFIL CRM']||'').trim()),team:(r['PERFIL CRM']||'').trim(),
-    vendPV:vendKey?((r[vendKey]||'').trim()||'—'):null}));
+    vendPV:vendKey?((r[vendKey]||'').trim()||'—'):null,
+    num:!!r._pv,man:!!r._man,vinc:!!r._vinc,est:normEst(r['Estado']),fc:r['FECHA CONSULTA']||''}));
   // Referidos con presupuesto/DNI vinculado en el CRM pero SIN número de preventa en el cruce (a revisar)
   const revisar=pv.filter(r=>!r._v&&/vinculado|dni igual/i.test(r['Estado']||'')).map(r=>({
     id:+r['ID'],ref:`${(r['NOMBRE']||'').trim()} ${(r['APELLIDO']||'').trim()}`,emb:r._e,closer:((r['CLOSER']||'').trim())||'(sin asignar)',estado:(r['Estado']||'').trim()}));
@@ -2085,6 +2086,34 @@ function renderDash(k){
 }
 
 
+/* ════ DETALLE DE "REFERIDOS CON PREVENTA": cliente · embajador · nº de preventa · de dónde sale cada uno ════ */
+window._prevOpen=false;window._prevFilt='all';
+function togglePrevDet(){window._prevOpen=!window._prevOpen;paintPrevDet();if(window._prevOpen){const e=document.getElementById('act-prev-det');if(e)e.scrollIntoView({behavior:'smooth',block:'nearest'});}}
+function prevFilt(f){window._prevFilt=f;paintPrevDet();}
+function paintPrevDet(){
+  const el=document.getElementById('act-prev-det');if(!el)return;
+  const c=document.getElementById('act-prev-card');if(c)c.style.outline=window._prevOpen?'2px solid var(--lime)':'';
+  if(!window._prevOpen||!window._prevK0){el.style.display='none';el.innerHTML='';return;}
+  const k=window._prevK0;
+  const orig=r=>r.man?'Cargada a mano':(r.vinc?'Recuperada por el cruce':(r.num?'N\u00ba de preventa en el reporte':'Solo sistema / fecha de entrega (sin n\u00ba)'));
+  const rows=(k.prevDet||[]).map(r=>({cli:r.ref.trim(),emb:r.emb||'—',pv:r.num||r.man||r.vinc?(r.pv&&r.pv!=='—'?r.pv:'—'):'—',sis:r.sis&&r.sis!=='—'?r.sis:'—',fe:r.fe||'',fc:r.fc||'',est:r.est||'',o:orig(r),k:r.man?'man':(r.vinc?'cruce':(r.num?'num':'sin')),closer:r.closer}));
+  const manDet=(k.entDet||[]).filter(r=>r.manual).map(r=>({cli:r.ref||'—',emb:r.emb||'—',pv:r.pv||'—',sis:r.sis&&r.sis!=='—'?r.sis:'—',fe:r.fe&&r.fe!=='—'?r.fe:'',fc:'',est:'',o:'Entrega cargada a mano (c\u00f3nyuge u otro)',k:'man',closer:'—'}));
+  const all=rows.concat(manDet);
+  const hist=Math.max(0,(k.totalEnt||0)-(k.entSis||0)-manDet.length);   // entregas manuales históricas sin detalle
+  const cnt=x=>all.filter(r=>x==='all'||r.k===x).length;
+  const f=window._prevFilt,shown=all.filter(r=>f==='all'||r.k===f);
+  const pm=rows.filter(r=>r.est==='Pres. vinculado'),pmTot=(k.est&&k.est['Pres. vinculado'])||0;
+  const chip=(id,l)=>`<button class="cl-btn${f===id?' active':''}" onclick="prevFilt('${id}')">${l} (${cnt(id)})</button>`;
+  const fx=v=>{const d=typeof _parseFe==='function'?_parseFe(v):null;return v?(d&&!isNaN(d)?d.toLocaleDateString('es-AR',{day:'2-digit',month:'2-digit',year:'2-digit'}):_h(v)):'—';};
+  el.style.display='block';
+  el.innerHTML=`<div class="cbox" style="margin:0 0 16px;border-color:var(--l30)">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><div class="cbox-title" style="margin:0">REFERIDOS CON PREVENTA &mdash; QUI&Eacute;N ES CADA UNO (${all.length}${hist?' + '+hist+' hist&oacute;rica'+(hist>1?'s':'')+' sin detalle':''})</div><button class="cl-btn" onclick="togglePrevDet()">&#10005; Cerrar</button></div>
+    <div style="font-size:12px;color:var(--muted);line-height:1.6;margin:8px 0 12px">Un referido cuenta como <b style="color:var(--cream)">con preventa</b> si en el reporte trae <b>n&uacute;mero de preventa, sistema o fecha de entrega</b>, o si le cargaste el PV a mano o el cruce lo recuper&oacute;. Un referido con <b>presupuesto vinculado</b> (${pmTot}) todav&iacute;a <b>no es preventa</b>: el CRM le asoci&oacute; una cotizaci&oacute;n pero a&uacute;n no hay venta${pm.length?` &mdash; de esos ${pmTot}, ${pm.length} ya figuran con preventa por otro dato del reporte`:''}. Por eso ambos n&uacute;meros no se comparan.</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">${chip('all','Todos')}${chip('num','Con n&ordm; de preventa')}${chip('sin','Sin n&ordm; (solo sistema/fecha)')}${chip('cruce','Recuperadas por el cruce')}${chip('man','A mano')}</div>
+    <div style="overflow-x:auto"><table class="mt"><tr><th>Cliente (referido)</th><th>Embajador</th><th>N&ordm; preventa</th><th>Sistema</th><th>Entrega</th><th>Fecha consulta</th><th>Por qu&eacute; cuenta</th></tr>`+
+    (shown.length?shown.map(r=>`<tr><td class="name">${_h(r.cli)}</td><td>${_h(r.emb)}</td><td style="${r.pv==='—'?'color:var(--amber)':'font-weight:700'}">${_h(r.pv)}</td><td>${_h(r.sis)}</td><td>${fx(r.fe)}</td><td>${_h((r.fc||'').split(' ')[0]||'—')}</td><td style="font-size:11px;color:var(--muted)">${_h(r.o)}</td></tr>`).join(''):'<tr><td colspan="7" style="color:var(--muted);padding:12px 10px">No hay referidos en esta categor&iacute;a.</td></tr>')+
+    `</table></div></div>`;
+}
 /* ════ ACTIVIDAD DE REFERIDOS: cargados por día · embajadores activos por semana · con preventa ════ */
 const _vLabV={id:'vLabV',afterDatasetsDraw(ch){const c=ch.ctx;c.save();c.fillStyle='#fff';c.font='700 12px "DIN Next LT Pro","Barlow",sans-serif';c.textAlign='center';c.textBaseline='bottom';
   if(ch.canvas.id==='cActDia'&&ch.width<600){c.restore();return;}
@@ -2123,8 +2152,12 @@ function paintActividad(){
       `Ayer: <b>${ayer}</b><br>Promedio de los 7 días anteriores: <b>${nf(avg7)}</b> por día<br>Esta semana (desde el lunes): <b>${semana}</b>`)+
     card('Embajadores distintos que cargaron al menos un referido de lunes a hoy.','EMBAJADORES QUE CARGARON ESTA SEMANA',aSem.size,reg?`de ${reg} registrados (${pct(aSem.size,reg)})`:'',
       `Semana pasada: <b>${aPrev.size}</b><br><b>${aEmp}</b> empleados · <b>${aExt}</b> externos`)+
-    card('Referidos que tienen número de preventa (venta confirmada). Es el mismo número del embudo, sin filtro de período.','REFERIDOS CON PREVENTA',prevTot,refTot?`de ${refTot} referidos (${pct(prevTot,refTot)})`:'',
-      `Con entrega: <b>${k0.totalEnt||0}</b><br>De los cargados esta semana, ya con preventa: <b>${prevSem}</b>`);
+    card('Referidos que ya son preventa: el reporte trae número de preventa, sistema o fecha de entrega, o se cargó a mano / se recuperó por el cruce. Tocá para ver quién es cada uno.','REFERIDOS CON PREVENTA',prevTot,refTot?`de ${refTot} referidos (${pct(prevTot,refTot)})`:'',
+      `Con entrega: <b>${k0.totalEnt||0}</b><br>De los cargados esta semana, ya con preventa: <b>${prevSem}</b><br><span style="color:var(--lime);font-weight:700">Tocá para ver el detalle &darr;</span>`).replace('<div class="act-c"','<div class="act-c" id="act-prev-card" style="cursor:pointer" onclick="togglePrevDet()"');
+  window._prevK0=k0;
+  let _pd=document.getElementById('act-prev-det');
+  if(!_pd){_pd=document.createElement('div');_pd.id='act-prev-det';kEl.parentNode.insertBefore(_pd,kEl.nextSibling);}
+  paintPrevDet();
   // ---- gráfico por día (30 días) ----
   const DS=['dom','lun','mar','mié','jue','vie','sáb'];
   const days=[];for(let i=29;i>=0;i--)days.push(day(i));
