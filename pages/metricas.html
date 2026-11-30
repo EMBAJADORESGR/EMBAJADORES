@@ -1131,7 +1131,7 @@ function calcKPIs(ref,pv,reg){
     const s=normEst(r['Estado']);
     est[s]=(est[s]||0)+1;
     if(!estDet[s])estDet[s]=[];
-    estDet[s].push({id:+r['ID'],man:!!r._man,sis:r._sis||'',nombre:(r['NOMBRE']||'').trim(),apellido:(r['APELLIDO']||'').trim(),emb:r._e||'',tipo:embTipoMap[r._e]||'Empleado',pv:r._pv||'',fc:r['FECHA CONSULTA']||'',closer:((r['CLOSER']||'').trim())||((r._v&&_vk0?(r[_vk0]||'').trim():''))||'(sin asignar)',co:((r._co||'').trim())});
+    estDet[s].push({id:+r['ID'],man:!!r._man,sis:r._sis||'',nombre:(r['NOMBRE']||'').trim(),apellido:(r['APELLIDO']||'').trim(),emb:r._e||'',tipo:embTipoMap[r._e]||'Empleado',pv:r._pv||'',fc:r['FECHA CONSULTA']||'',closer:((r['CLOSER']||'').trim())||((r._v&&_vk0?(r[_vk0]||'').trim():''))||'(sin asignar)',co:((r._co||'').trim()),nro:String(r['NRO TRAMITE CRM']||((typeof _ident!=='undefined'&&_ident[+r['ID']])?_ident[+r['ID']].nro_crm:'')||'').trim()});
   });
   const ops={};ref.forEach(r=>{ops[r._op]=(ops[r._op]||0)+1;});
   const tm={};ref.forEach(r=>{tm[r._tm]=(tm[r._tm]||0)+1;});
@@ -1191,7 +1191,7 @@ function calcKPIs(ref,pv,reg){
   // Detalle de cada preventa: vendedor que recibió el referido (CLOSER) + vendedor de la preventa (si el reporte trae esa columna)
   const vendKey=vendKey0;
   const prevDet=pv.filter(r=>r._v).map(r=>({
-    id:+r['ID'],pv:r._pv||'—',sis:r._sis||'—',fe:r._fe||'',
+    id:+r['ID'],nro:String(r['NRO TRAMITE CRM']||((typeof _ident!=='undefined'&&_ident[+r['ID']])?_ident[+r['ID']].nro_crm:'')||'').trim(),pv:r._pv||'—',sis:r._sis||'—',fe:r._fe||'',
     ref:`${(r['NOMBRE']||'').trim()} ${(r['APELLIDO']||'').trim()}`,emb:r._e,
     closer:((r['CLOSER']||'').trim())||'(sin asignar)',co:((r._co||'').trim())||((r['CLOSER']||'').trim())||'(sin asignar)',
     esp:espDe((r['PERFIL CRM']||'').trim()),team:(r['PERFIL CRM']||'').trim(),
@@ -2013,10 +2013,10 @@ function buildEstDetTable(rows){
   // Ordenar por fecha más reciente
   const parseFC=s=>{if(!s)return 0;const ds=s.split(' ')[0];const p=ds.split('/');return p.length===3?new Date(+p[2],+p[1]-1,+p[0]).getTime():0;};
   rows=rows.slice().sort((a,b)=>parseFC(b.fc)-parseFC(a.fc));
-  let t=`<table class="ep-dt"><thead><tr><th>Apellido y nombre</th><th>Embajador</th><th>Puesto</th><th>Vendedor</th><th>Preventa</th><th>Fecha consulta</th><th></th></tr></thead><tbody>`;
+  let t=`<table class="ep-dt"><thead><tr><th>N&ordm; trámite</th><th>Apellido y nombre</th><th>Embajador</th><th>Puesto</th><th>Vendedor</th><th>Preventa</th><th>Fecha consulta</th><th></th></tr></thead><tbody>`;
   rows.forEach(r=>{
     const ec=r.tipo==='Externo'?'color:#ffffff':r.tipo==='Manual'?'color:var(--muted)':'color:var(--lime)';
-    t+=`<tr><td class="name">${r.apellido}${r.nombre?' '+r.nombre:''}</td><td style="${ec}">${r.emb||'—'}</td><td>${r.tipo==='Externo'?'<span style="color:var(--muted);font-size:10px">Externo</span>':puTag(r.emb)}</td><td>${r.closer&&r.closer!=='(sin asignar)'?_h(r.closer):'<span style="color:var(--muted);font-size:11px">sin asignar</span>'}</td><td class="pv">${r.pv||'—'}${r.man?'<span class="man" title="Cargada a mano">✎ manual</span>':''}</td><td>${r.fc||'—'}</td><td><button class="pv-edit" title="Cargar o corregir la preventa a mano" onclick="event.stopPropagation();openPvEdit(${r.id})"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"/></svg></button></td></tr>`;
+    t+=`<tr><td style="font-weight:700;white-space:nowrap">${r.nro?_h(r.nro):'<span style="color:var(--muted)">&mdash;</span>'}</td><td class="name">${r.apellido}${r.nombre?' '+r.nombre:''}</td><td style="${ec}">${r.emb||'—'}</td><td>${r.tipo==='Externo'?'<span style="color:var(--muted);font-size:10px">Externo</span>':puTag(r.emb)}</td><td>${r.closer&&r.closer!=='(sin asignar)'?_h(r.closer):'<span style="color:var(--muted);font-size:11px">sin asignar</span>'}</td><td class="pv">${r.pv||'—'}${r.man?'<span class="man" title="Cargada a mano">✎ manual</span>':''}</td><td>${r.fc||'—'}</td><td><button class="pv-edit" title="Cargar o corregir la preventa a mano" onclick="event.stopPropagation();openPvEdit(${r.id})"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"/></svg></button></td></tr>`;
   });
   return t+'</tbody></table>';
 }
@@ -2118,7 +2118,7 @@ function paintPrevDet(){
   const origK=r=>r.man?'man':(r.vinc?'cruce':(r.num?'num':'sin'));
   const vk=!!(k.vendKey||window._vendKey);
   const mk=(r,man)=>{const pv=r.pv&&r.pv!=='—'?r.pv:'—',fe=r.fe&&r.fe!=='—'?r.fe:'';
-    const o={cli:(r.ref||'—').trim(),emb:r.emb||'—',pv,sis:r.sis&&r.sis!=='—'?r.sis:'—',fe,fc:man?'':(r.fc||''),k:man?'man':origK(r),
+    const o={nro:r.nro||'',cli:(r.ref||'—').trim(),emb:r.emb||'—',pv,sis:r.sis&&r.sis!=='—'?r.sis:'—',fe,fc:man?'':(r.fc||''),k:man?'man':origK(r),
       tipo:man?(r.tipo||etp[r.emb]||'Empleado'):(etp[r.emb]||'Empleado'),
       vend:man?'—':(r.closer||'—'),co:man?'—':(r.co||r.closer||'—'),vendPV:man?'':(r.vendPV||''),esp:man?'—':(r.esp||'—'),
       manual:!!man,manId:r.manId,paid:isPaid(pv)};
@@ -2142,7 +2142,7 @@ function paintPrevDet(){
   const cnt=x=>base.filter(M[x]).length;
   const f=window._prevFilt;if(!M[f])window._prevFilt='all';
   const ff=M[window._prevFilt];
-  const shown=base.filter(ff).filter(r=>!q||[r.pv,r.cli,r.emb,r.vend,r.co,r.vendPV,r.esp,r.sis,r.fe,r.ent?'entregada':'sin entrega',r.paid?'pagado':(r.ent?'pendiente':'')].join(' ').toLowerCase().includes(q))
+  const shown=base.filter(ff).filter(r=>!q||[r.nro,r.pv,r.cli,r.emb,r.vend,r.co,r.vendPV,r.esp,r.sis,r.fe,r.ent?'entregada':'sin entrega',r.paid?'pagado':(r.ent?'pendiente':'')].join(' ').toLowerCase().includes(q))
     .sort((a,b)=>(b.ent?1:0)-(a.ent?1:0)||_feKey(b.fe).localeCompare(_feKey(a.fe)));
   const open=window._prevOpen;
   const pmTot=(k.est&&k.est['Pres. vinculado'])||0;
@@ -2168,8 +2168,8 @@ function paintPrevDet(){
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:6px">${chip('all','Todos')}${chip('ent','Entregados')}${chip('noent','Sin entrega')}${chip('paid','Pagados')}${chip('pend','Pendientes de pago')}${chip('trf','Transferidos entre closers')}</div>
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px"><span style="font-size:11px;color:var(--muted);align-self:center">Origen:</span>${chip('num','Con n&ordm; de preventa')}${chip('sin','Sin n&ordm; (solo sistema/fecha)')}${chip('cruce','Recuperadas por el cruce')}${chip('man','A mano')}</div>
     ${window._prevFilt==='trf'?`<div class="fn-s" style="margin:0 0 8px"><b style="color:var(--lime)">${cnt('trf')} transferencias:</b> la comisi&oacute;n se divide entre el closer original y el actual.</div>`:''}
-    <div style="overflow:auto;max-height:620px"><table class="mt" id="tPrevDet"><tr><th>#</th><th>Cliente (referido)</th><th>Embajador</th><th>N&ordm; preventa</th><th>Sistema</th><th>Closer original</th><th>Closer actual</th>${vk?'<th>Vendedor preventa</th>':''}<th>Especialidad</th><th>Fecha consulta</th><th>Estado</th><th class="r">Pago</th></tr>`+
-    (shown.length?shown.map((r,i)=>`<tr><td class="r" style="color:var(--muted)">${i+1}</td><td class="name">${_h(r.cli)}</td><td>${_h(r.emb)}</td><td style="${r.pv==='—'?'color:var(--amber)':'font-weight:700'}">${_h(r.pv)}</td><td>${_h(r.sis)}</td><td class="name">${_h(r.co)}</td><td class="name">${_h(r.vend)}${r.trf?' <span class="tag-manual" title="Transferido: dividir comisión">Transferido</span>':''}</td>${vk?`<td class="name">${_h(r.vendPV)}</td>`:''}<td>${_h(r.esp)}</td><td>${_h((r.fc||'').split(' ')[0]||'—')}</td><td>${estCell(r)}</td><td class="r">${pagoCell(r)}</td></tr>`).join(''):`<tr><td colspan="${vk?12:11}" style="color:var(--muted);padding:12px 10px">Sin resultados.</td></tr>`)+
+    <div style="overflow:auto;max-height:620px"><table class="mt" id="tPrevDet"><tr><th>#</th><th>N&ordm; tr&aacute;mite</th><th>Cliente (referido)</th><th>Embajador</th><th>N&ordm; preventa</th><th>Sistema</th><th>Closer original</th><th>Closer actual</th>${vk?'<th>Vendedor preventa</th>':''}<th>Especialidad</th><th>Fecha consulta</th><th>Estado</th><th class="r">Pago</th></tr>`+
+    (shown.length?shown.map((r,i)=>`<tr><td class="r" style="color:var(--muted)">${i+1}</td><td style="font-weight:700;white-space:nowrap">${r.nro?_h(r.nro):'&mdash;'}</td><td class="name">${_h(r.cli)}</td><td>${_h(r.emb)}</td><td style="${r.pv==='—'?'color:var(--amber)':'font-weight:700'}">${_h(r.pv)}</td><td>${_h(r.sis)}</td><td class="name">${_h(r.co)}</td><td class="name">${_h(r.vend)}${r.trf?' <span class="tag-manual" title="Transferido: dividir comisión">Transferido</span>':''}</td>${vk?`<td class="name">${_h(r.vendPV)}</td>`:''}<td>${_h(r.esp)}</td><td>${_h((r.fc||'').split(' ')[0]||'—')}</td><td>${estCell(r)}</td><td class="r">${pagoCell(r)}</td></tr>`).join(''):`<tr><td colspan="${vk?13:12}" style="color:var(--muted);padding:12px 10px">Sin resultados.</td></tr>`)+
     `</table></div></div>`:'')+`</div>`;
   if(hadFocus){const i=document.getElementById('prevQ');if(i){i.focus();const l=i.value.length;try{i.setSelectionRange(l,l);}catch(e){}}}
 }
