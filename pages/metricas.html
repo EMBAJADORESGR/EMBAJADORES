@@ -2767,7 +2767,7 @@ function paintDir(rows,embs,perTxt){
    <div class="dv-card dv-top"><div class="dv-h">TOP EMBAJADORES &middot; REFERIDOS</div>${top.map(([k,o],i)=>`<div class="r"><span class="pos">${i+1}</span><span class="nm">${_h(k)}<i>${_h(o.pu||'')}</i></span><span class="v">${o.n}</span><div class="bar"><div style="width:${Math.round(o.n*100/mx)}%"></div></div></div>`).join('')}</div>
   </div>
   <div class="dv-grid dv-two">${[['LLEGARON AL TEAM',window._comMeta&&window._comMeta.teams||[]],['LLEGARON AL CLOSER',window._comMeta&&window._comMeta.closers||[]]].map(([h,arr])=>{const m=(arr[0]||[0,1])[1]||1;return `<div class="dv-card"><div class="dv-h">${h}</div>${arr.map(([k,v])=>`<div class="dv-b"><span class="nm">${_h(k==='(sin asignar)'?'Sin asignar':k)}</span><span class="v">${v}</span><div class="bar"><div style="width:${Math.round(v*100/m)}%"></div></div></div>`).join('')}</div>`;}).join('')}</div>
-  <div class="dv-h" style="margin:4px 2px 8px">DETALLE DE REFERIDOS</div>`;
+  <div class="dv-h" style="margin:4px 2px 8px;display:flex;align-items:center;gap:14px;flex-wrap:wrap">DETALLE DE REFERIDOS <button class="btn-add" onclick="descargarCom()" title="Descarga este cuadro en Excel, con el período y filtros que estás viendo">&#11015; Descargar Excel</button></div>`;
   if(_dvChart){_dvChart.destroy();_dvChart=null;}
   if(window.Chart){_dvChart=new Chart(document.getElementById('dvPie'),{type:'doughnut',data:{labels:est.map(e=>e[0]),datasets:[{data:est.map(e=>e[1]),backgroundColor:est.map((e,i)=>COL[i%COL.length]),borderWidth:2,borderColor:'#111'}]},options:{cutout:'58%',responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>c.label+': '+c.raw+' ('+Math.round(c.raw*100/n)+'%)'}}}}});}
 }
@@ -3094,4 +3094,4 @@ document.addEventListener('DOMContentLoaded',()=>setTimeout(loadSupabaseData,500
 })();
 </script>
 </body>
-</html>
+</html>v
