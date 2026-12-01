@@ -968,7 +968,7 @@ function reconstruct(ds) {
 /* ════ CSV ════ */
 // El reporte de consultas cambió de columnas (se agregó COMENTARIO) y a veces trae nombres con errores de tipeo (EMIAL, AISGNO):
 // se leen por nombre, con alias, y un ';' dentro del comentario no corre el resto de la fila.
-const HDR_ALIAS={'EMIAL':'MAIL','E-MAIL':'MAIL','EMAIL':'MAIL','CORREO':'MAIL','FECHA AISGNO CRM':'FECHA ASIGNO CRM','FECHA ASIGNACION CRM':'FECHA ASIGNO CRM','COMENTARIOS':'COMENTARIO','OBSERVACION':'COMENTARIO','OBSERVACIONES':'COMENTARIO'};
+const HDR_ALIAS={'EMIAL':'MAIL','E-MAIL':'MAIL','EMAIL':'MAIL','CORREO':'MAIL','FECHA AISGNO CRM':'FECHA ASIGNO CRM','FECHA ASIGNACION CRM':'FECHA ASIGNO CRM','ESTADO':'Estado','ESTADO CRM':'Estado','COMENTARIOS':'COMENTARIO','OBSERVACION':'COMENTARIO','OBSERVACIONES':'COMENTARIO'};
 function parseCSV(t){
   const l=t.replace(/\r/g,'').split('\n');let s=0;
   if(l[0].startsWith('sep='))s=1;
