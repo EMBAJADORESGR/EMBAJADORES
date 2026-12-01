@@ -1311,17 +1311,33 @@ function regPickWk(k){window._regWk=k;renderRegistro();}
 
 /* ════ PV A MANO (lápiz) ════ */
 function applyPvOv(pv){
-  return pv.map(r=>{const id=+r['ID'],o=_pvMan[id];
+  const out=pv.map(r=>{const id=+r['ID'],o=_pvMan[id];
     if(o&&String(o.preventa||'').trim())
-      return {...r,_pv:String(o.preventa).trim(),_v:true,_sis:String(o.sistema||r._sis||'').trim(),_fe:String(o.fecha_entrega||r._fe||'').trim(),_man:true};
+      return {...r,_pv:String(o.preventa).trim(),_v:true,_sis:String(o.sistema||r._sis||'').trim(),_fe:String(o.fecha_entrega||r._fe||'').trim(),_man:true,_sc:1000};
     let cand=r;const v=_vinc[id];                        // preventa recuperada por el cruce (automática o confirmada)
     if(v&&(v.estado==='auto'||v.estado==='confirmado')&&!r._v)cand={...r,_pv:v.preventa,_v:true,_vinc:true};
+    let sc=-1;
     if(cand._v&&cand._pv){                               // verificación: solo cuenta si coinciden al menos dos datos
       const conf=v&&v.estado==='confirmado'&&String(v.preventa||'').trim()===String(cand._pv).trim();
-      if(!conf){const c=pvVerify(cand);
-        if(c&&!c.ok)return {...r,_v:false,_pv:'',_sis:'',_fe:'',_dud:{pv:cand._pv,sis:cand._sis||r._sis||'',fe:cand._fe||r._fe||'',why:c.why,b:c.b,vinc:!!cand._vinc}};}
+      if(conf)sc=900;
+      else{const c=pvVerify(cand);
+        if(c&&!c.ok)return {...r,_v:false,_pv:'',_sis:'',_fe:'',_dud:{pv:cand._pv,sis:cand._sis||r._sis||'',fe:cand._fe||r._fe||'',why:c.why,b:c.b,vinc:!!cand._vinc}};
+        if(c&&c.ok)sc=(c.F&&c.F.k)||1;}
     }
-    return cand;});
+    return cand._v?{...cand,_sc:sc}:cand;});
+  // Una preventa pertenece a UN solo referido. Si figura en varios: gana el verificado (manual > confirmado > más datos que coinciden);
+  // si empatan, el que consultó primero; si ninguno se puede verificar, no se cuenta para ninguno hasta que alguien confirme cuál es.
+  const g={};out.forEach((r,i)=>{if(r._v&&r._pv){const k=String(r._pv).trim().toUpperCase().replace(/\s+/g,' ')+'|'+String(r._sis||'').trim().toUpperCase();(g[k]=g[k]||[]).push(i);}});
+  const ts=r=>{const d=typeof parseDate==='function'?parseDate(r['FECHA CONSULTA']):null;return d&&!isNaN(d)?d.getTime():9e15;};
+  Object.values(g).forEach(ix=>{if(ix.length<2)return;
+    const top=Math.max(...ix.map(i=>out[i]._sc));let w=-1;
+    if(top>=1){const c=ix.filter(i=>out[i]._sc===top).sort((a,b)=>ts(out[a])-ts(out[b]));w=c[0];}
+    ix.forEach(i=>{if(i===w)return;const r=out[i];
+      const gan=w>=0?`${(out[w]['NOMBRE']||'').trim()} ${(out[w]['APELLIDO']||'').trim()}`.trim():'';
+      out[i]={...r,_v:false,_vinc:false,_pv:'',_sis:'',_fe:'',_dud:{pv:r._pv,sis:r._sis||'',fe:r._fe||'',vinc:!!r._vinc,b:null,
+        why:w>=0?`Esa preventa ya está asociada a otro referido (${gan}), que coincide mejor. Una preventa pertenece a un solo cliente.`:`La preventa figura en ${ix.length} referidos y no se puede determinar cuál es el correcto. Confirmá el que corresponde.`}};});
+  });
+  return out;
 }
 async function confirmPv(id,pv){
   if(!confirm(`¿Confirmás que la preventa ${pv} corresponde a este referido (ID ${id})? A partir de ahora se va a contar.`))return;
@@ -1473,7 +1489,7 @@ function crComputePV(refs,pvRows,pvMan){
   const seenPV=new Set(),rows=pvRows.filter(p=>{const k=(p['PV/SOLICITUD']||'').trim();if(!k||seenPV.has(k))return false;seenPV.add(k);return true;});
   const ix=crIndex(rows.map(p=>crPerson({dni:[p['DNI'],p['CUIL CUIT']],tel:[p['CELULAR PERSONAL'],p['TELEFONO PERSONAL'],p['CELULAR LABORAL'],p['TELEFONO LABORAL']],mail:[p['EMAIL']],nom:(p['NOMBRE']||'').replace(',',' '),con:(p['NombreConyuge']||'').replace(',',' ')})));
   const used={};refs.forEach(r=>{const pv=(r._pv||'').trim();if(pv)used[pv]=+r['ID'];});     // PV ya asignada a otro referido
-  const out=[],evaluated=[],st={alta:0,media:0,baja:0,sinMatch:0,eval:0};
+  const out=[],evaluated=[],st={alta:0,media:0,baja:0,sinMatch:0,eval:0},cands=[];
   refs.forEach(r=>{
     const id=+r['ID'];if(!id)return;
     if(r._v||(pvMan[id]&&String(pvMan[id].preventa||'').trim()))return;            // ya tiene preventa
@@ -1488,9 +1504,16 @@ function crComputePV(refs,pvRows,pvMan){
       if(!best||rank>best.rank||(rank===best.rank&&fp&&best.fp&&fp<best.fp))best={i,f,t,rank,fp,ub};
     });
     if(!best){st.sinMatch++;return;}
-    const p=rows[best.i];st[best.t]++;
-    out.push({referido_id:id,preventa:(p['PV/SOLICITUD']||'').trim(),pv_fecha:crFmt(best.fp),pv_vendedor:(p['VENDEDOR']||'').trim(),pv_tipo:(p['TIPO']||'').trim(),
-      pv_empresa:(p['EMPRESA']||'').trim(),match_por:crPor(best.f)+(best.ub&&best.ub!==id?' (PV ya asignada al ID '+best.ub+')':''),confianza:best.t,estado:best.t==='alta'?'auto':'propuesto'});
+    cands.push({id,best,p:rows[best.i],fc});
+  });
+  // Una preventa pertenece a UN solo referido: si varios la pelean, se la queda el de mejor coincidencia (y, si empatan, el que consultó primero)
+  const nf=c=>Object.values(c.best.f).filter(Boolean).length;
+  cands.sort((a,b)=>b.best.rank-a.best.rank||nf(b)-nf(a)||((a.fc?a.fc.getTime():0)-(b.fc?b.fc.getTime():0)));
+  const taken=new Set();
+  cands.forEach(c=>{const p=c.p,best=c.best,key=(p['PV/SOLICITUD']||'').trim();
+    if(taken.has(key)){st.sinMatch++;return;}taken.add(key);st[best.t]++;
+    out.push({referido_id:c.id,preventa:key,pv_fecha:crFmt(best.fp),pv_vendedor:(p['VENDEDOR']||'').trim(),pv_tipo:(p['TIPO']||'').trim(),
+      pv_empresa:(p['EMPRESA']||'').trim(),match_por:crPor(best.f)+(best.ub&&best.ub!==c.id?' (PV ya asignada al ID '+best.ub+')':''),confianza:best.t,estado:best.t==='alta'?'auto':'propuesto'});
   });
   return {rows:out,evaluated,stats:st,pvCount:rows.length};
 }
@@ -1542,10 +1565,14 @@ async function _upsertChunks(t,rows,conflict){const ks=conflict.split(','),u=new
 async function crDoPV(refs){
   const res=crComputePV(refs,MF.pvv,_pvMan);
   const keep=res.rows.filter(x=>{const o=_vinc[x.referido_id];return !(o&&(o.estado==='confirmado'||(o.estado==='rechazado'&&o.preventa===x.preventa)));});   // respeta lo que decidió una persona
+  const holder={};Object.values(_vinc).forEach(o=>{if(o.estado==='confirmado')holder[o.preventa]=+o.referido_id;});
+  for(let i=keep.length-1;i>=0;i--){const h=holder[keep[i].preventa];if(h&&h!==+keep[i].referido_id)keep.splice(i,1);}   // esa PV ya la confirmó una persona para otro referido
   const found=new Set(res.rows.map(x=>x.referido_id));
   const stale=res.evaluated.filter(id=>!found.has(id)&&_vinc[id]&&(_vinc[id].estado==='auto'||_vinc[id].estado==='propuesto'));
   const solved=refs.filter(r=>r._v&&_vinc[+r['ID']]&&['auto','propuesto'].includes(_vinc[+r['ID']].estado)).map(r=>+r['ID']);   // el reporte ya la trae
-  const del=[...new Set([...stale,...solved])];
+  const takenPv=new Map();keep.forEach(x=>takenPv.set(x.preventa,+x.referido_id));
+  const otros=Object.values(_vinc).filter(o=>(o.estado==='auto'||o.estado==='propuesto')&&takenPv.has(o.preventa)&&takenPv.get(o.preventa)!==+o.referido_id).map(o=>+o.referido_id);   // otro referido tenía la misma PV: se libera
+  const del=[...new Set([...stale,...solved,...otros])];
   const now=new Date().toISOString();
   keep.forEach(x=>{x.updated_at=now;});
   keep.forEach(x=>{_vinc[x.referido_id]=x;});del.forEach(id=>delete _vinc[id]);   // se muestra aunque falle el guardado
@@ -1623,8 +1650,8 @@ function crSetF(f){_crF=f;paintCruce();}
 /* Compradores de las preventas (del reporte "Preventas vinculadas"): se guardan compactos en el navegador para controlar los vínculos */
 function crBuildPvIdx(rows){const o={};(rows||[]).forEach(p=>{const k=(p['PV/SOLICITUD']||'').trim();if(!k||o[k])return;
   const u=a=>[...new Set(a.filter(Boolean))];
-  o[k]={n:(p['NOMBRE']||'').trim(),d:crDni(p['DNI'])||crDni(p['CUIL CUIT'])||'',d2:crDni(p['CUIL CUIT'])||'',c:(p['NombreConyuge']||'').trim(),f:(p['FECHA']||'').split(' ')[0],v:(p['VENDEDOR']||'').trim(),
-    t:u([p['CELULAR PERSONAL'],p['TELEFONO PERSONAL'],p['CELULAR LABORAL'],p['TELEFONO LABORAL']].map(crTel)),m:u([crMail(p['EMAIL'])])};});return o;}
+  const rec={n:(p['NOMBRE']||'').trim(),d:crDni(p['DNI'])||crDni(p['CUIL CUIT'])||'',d2:crDni(p['CUIL CUIT'])||'',c:(p['NombreConyuge']||'').trim(),f:(p['FECHA']||'').split(' ')[0],v:(p['VENDEDOR']||'').trim(),
+    t:u([p['CELULAR PERSONAL'],p['TELEFONO PERSONAL'],p['CELULAR LABORAL'],p['TELEFONO LABORAL']].map(crTel)),m:u([crMail(p['EMAIL'])])};o[k]=rec;});return o;}
 function crPvIdx(){
   if(window._pvIdx===undefined){try{window._pvIdx=JSON.parse(localStorage.getItem('crPvIdx')||'null')||{};}catch(e){window._pvIdx={};}}
   if(typeof MF!=='undefined'&&MF.pvv&&MF.pvv.length&&window._pvIdxSrc!==MF.pvv){window._pvIdxSrc=MF.pvv;Object.assign(window._pvIdx,crBuildPvIdx(MF.pvv));try{localStorage.setItem('crPvIdx',JSON.stringify(window._pvIdx));}catch(e){}}
@@ -1639,7 +1666,8 @@ function pvCheck(c,nom,b){
   const nr=crToks(nom),nb=crToks((b.n||'').replace(',',' ')),nc=b.c?crToks(b.c.replace(',',' ')):null;
   const F={d:!!c.d&&(c.d===b.d||c.d===b.d2),t:!!c.t&&(b.t||[]).includes(c.t),m:!!c.m&&(b.m||[]).includes(c.m),n:crSub(nr,nb),c:!!nc&&crSub(nr,nc)};
   let ok=(F.d&&(F.n||F.c||F.t||F.m))||([F.t,F.m,F.n].filter(Boolean).length>=2)||(F.c&&(F.t||F.m||F.d));
-  if(!c.d&&!c.t&&!c.m)ok=F.n||F.c;                     // el referido no tiene contacto guardado: solo se puede comparar el nombre
+  if(!c.d&&!c.t&&!c.m)ok=F.n||F.c;
+  F.k=[F.d,F.t,F.m,F.n,F.c].filter(Boolean).length;                     // el referido no tiene contacto guardado: solo se puede comparar el nombre
   let why='';
   if(!ok){
     if(F.d)why='Solo coincide el DNI (el nombre, teléfono y mail son distintos)';
@@ -1648,9 +1676,12 @@ function pvCheck(c,nom,b){
   }
   return {ok,F,why};
 }
+const PV_FMT=/^[A-Za-z]{1,5}\s*\d{1,9}\/\d{1,4}$/;
 function pvVerify(r){
-  if(!r._pv)return null;const I=crPvIdx();if(!I)return null;
-  const b=I[String(r._pv).trim()];if(!b)return null;                 // esa preventa no figura en el reporte: no se puede juzgar
+  if(!r._pv)return null;const num=String(r._pv).trim();
+  if(!PV_FMT.test(num))return {ok:false,F:{k:0},why:`"${num}" no tiene formato de preventa (parece un DNI u otro dato, no una PV)`,b:null};
+  const I=crPvIdx();if(!I)return null;
+  const b=I[num];if(!b)return null;                                  // esa preventa no figura en el reporte: no se puede juzgar
   const k=pvCheck(refContact(+r['ID'],r),`${r['NOMBRE']||''} ${r['APELLIDO']||''}`,b);return {ok:k.ok,F:k.F,why:k.why,b};
 }
 // Control (para mostrar en la tabla): usa la misma regla que el conteo
@@ -2222,7 +2253,7 @@ function paintPrevDet(){
   window._prevShown=shown;
   const dud=k.dudosas||[];
   const dudHTML=dud.length?`<div style="margin:10px 16px 12px;padding:12px 14px;border:1px solid rgba(248,113,113,.45);background:rgba(248,113,113,.07);border-radius:6px">
-    <div style="font-weight:800;color:#f87171;font-size:13px;letter-spacing:.04em">&#9888; ${dud.length} PREVENTA${dud.length>1?'S':''} CON V&Iacute;NCULO DUDOSO &mdash; NO EST&Aacute;N SUMADAS EN EL CONTEO, LAS ENTREGAS NI LOS PAGOS</div>
+    <div style="font-weight:800;color:#f87171;font-size:13px;letter-spacing:.04em">&#9888; ${dud.length} PREVENTA${dud.length>1?'S':''} CON V&Iacute;NCULO DUDOSO &mdash; NO EST&Aacute;N SUMADAS EN EL CONTEO, LAS ENTREGAS NI LOS PAGOS <button class="btn-add" style="margin-left:10px" onclick="exportPrevDet()">&#11015; Descargar Excel</button></div>
     <div style="font-size:12px;color:var(--muted);line-height:1.6;margin:4px 0 10px">El sistema solo da por buena una preventa cuando coinciden <b style="color:var(--cream)">al menos dos datos</b> (DNI + nombre, o nombre + tel&eacute;fono/mail, etc.). El DNI solo no alcanza. Estas no lo cumplen, as&iacute; que quedan afuera hasta que alguien las confirme. Si alguna es correcta (por ejemplo compr&oacute; el c&oacute;nyuge), toc&aacute; <b>Es correcta</b> y pasa a contarse.</div>
     <div style="overflow:auto;max-height:340px"><table class="mt"><tr><th>N&ordm; tr&aacute;mite</th><th>Referido</th><th>DNI referido</th><th>Embajador</th><th>Preventa</th><th>Comprador que figura</th><th>Motivo</th><th></th></tr>`+
     dud.map(d=>`<tr><td style="font-weight:700;white-space:nowrap">${d.nro?_h(d.nro):'&mdash;'}</td><td class="name">${_h(d.ref)}</td><td>${_h(d.dni||'—')}</td><td>${_h(d.emb)}</td><td style="font-weight:700">${_h(d.pv)}${d.vinc?'<div style="font-size:10px;color:var(--muted)">sugerida por el cruce</div>':''}</td><td>${d.b?_h(d.b.n)+(d.b.d?'<div style="font-size:11px;color:var(--muted)">DNI '+_h(d.b.d)+(d.b.c?' &middot; c&oacute;nyuge '+_h(d.b.c):'')+'</div>':''):'—'}</td><td style="color:#f87171;font-size:12px">${_h(d.why)}${d.paid?'<div style="color:var(--amber)">&#9888; ya figura PAGADA</div>':''}</td><td><button class="btn-row btn-mark-paid" onclick="confirmPv(${d.id},'${esc(d.pv)}')">Es correcta</button></td></tr>`).join('')+
@@ -2259,7 +2290,12 @@ async function exportPrevDet(){
     await _loadSheetJS();
     const ws=XLSX.utils.aoa_to_sheet(aoa);ws['!cols']=aoa[0].map((h,i)=>({wch:Math.min(38,Math.max(10,...aoa.slice(0,60).map(r=>String(r[i]==null?'':r[i]).length)))}));
     ws['!autofilter']={ref:XLSX.utils.encode_range({s:{r:0,c:0},e:{r:aoa.length-1,c:aoa[0].length-1}})};ws['!freeze']={xSplit:0,ySplit:1};
-    const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Preventas vinculadas');XLSX.writeFile(wb,name+'.xlsx');
+    const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Preventas vinculadas');
+    const dd=(window._prevK0&&window._prevK0.dudosas)||[];
+    if(dd.length){const a2=[['N\u00BA tr\u00E1mite CRM','ID referido','Referido','DNI referido','Embajador','Preventa','Comprador que figura','DNI comprador','Motivo (NO se cuenta)','Ya figura pagada']];
+      dd.forEach(d=>a2.push([d.nro||'',d.id,d.ref,d.dni||'',d.emb,d.pv,d.b?d.b.n:'',d.b?d.b.d:'',d.why,d.paid?'S\u00CD':'']));
+      const w2=XLSX.utils.aoa_to_sheet(a2);w2['!cols']=[{wch:12},{wch:9},{wch:28},{wch:12},{wch:26},{wch:14},{wch:30},{wch:12},{wch:70},{wch:10}];XLSX.utils.book_append_sheet(wb,w2,'EXCLUIDAS (dudosas)');}
+    XLSX.writeFile(wb,name+'.xlsx');
   }catch(e){
     const csv='\uFEFF'+aoa.map(r=>r.map(v=>{v=String(v==null?'':v);return /[;"\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;}).join(';')).join('\n');
     const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download=name+'.csv';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},500);
