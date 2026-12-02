@@ -1102,7 +1102,7 @@ function pvDateOf(r){
     if(m&&String(m.preventa||'').trim())pv=String(m.preventa).trim();
     if(!pv&&v&&(v.estado==='auto'||v.estado==='confirmado'))pv=String(v.preventa||'').trim();
     if(!pv)return null;
-    let f='';const I=crPvIdx();if(I&&I[pv])f=I[pv].f||'';
+    let f='';{const bb=pvBuyer(pv,r._sis||r['SISTEMA'],refContact(id,r),`${r['NOMBRE']||''} ${r['APELLIDO']||''}`);if(bb)f=bb.f||'';}
     if(!f&&v&&String(v.preventa||'').trim()===pv&&v.pv_fecha)f=v.pv_fecha;
     if(!f&&m&&m.pv_fecha)f=m.pv_fecha;
     const d=f?_parseFe(f):null;return d&&!isNaN(d)?d:null;}catch(e){return null;}
@@ -1678,10 +1678,22 @@ function crInfo(id){
 }
 function crSetF(f){_crF=f;paintCruce();}
 /* Compradores de las preventas (del reporte "Preventas vinculadas"): se guardan compactos en el navegador para controlar los vínculos */
-function crBuildPvIdx(rows){const o={};(rows||[]).forEach(p=>{const k=(p['PV/SOLICITUD']||'').trim();if(!k||o[k])return;
+function crBuildPvIdx(rows){const o={};(rows||[]).forEach(p=>{const k=(p['PV/SOLICITUD']||'').trim();if(!k)return;
   const u=a=>[...new Set(a.filter(Boolean))];
   const rec={n:(p['NOMBRE']||'').trim(),d:crDni(p['DNI'])||crDni(p['CUIL CUIT'])||'',d2:crDni(p['CUIL CUIT'])||'',c:(p['NombreConyuge']||'').trim(),f:(p['FECHA']||'').split(' ')[0],v:(p['VENDEDOR']||'').trim(),
-    t:u([p['CELULAR PERSONAL'],p['TELEFONO PERSONAL'],p['CELULAR LABORAL'],p['TELEFONO LABORAL']].map(crTel)),m:u([crMail(p['EMAIL'])])};o[k]=rec;});return o;}
+    t:u([p['CELULAR PERSONAL'],p['TELEFONO PERSONAL'],p['CELULAR LABORAL'],p['TELEFONO LABORAL']].map(crTel)),m:u([crMail(p['EMAIL'])]),e:(p['EMPRESA']||'').trim().toUpperCase()};
+    // el mismo n\u00famero puede existir en otro sistema (otra compra, otra persona): se guardan todos
+    const L=o['@'+k]||(o['@'+k]=[]);if(!L.some(x=>x.e===rec.e&&x.d===rec.d))L.push(rec);
+    if(!o[k])o[k]=rec;});return o;}
+/* Comprador de una preventa: si el número existe en varios sistemas, se elige por el sistema y, si no alcanza, por quién coincide con el referido. */
+function pvBuyer(pv,sis,c,nom){
+  const I=crPvIdx();if(!I)return null;const k=String(pv||'').trim();if(!k||k==='—')return null;
+  const L=I['@'+k];if(!L||!L.length)return I[k]||null;if(L.length===1)return L[0];
+  let C=L;const S=String(sis||'').trim().toUpperCase();
+  if(S){const m=L.filter(x=>x.e===S);if(m.length)C=m;}
+  if(C.length===1||!c)return C[0];
+  let best=C[0],bs=-1;C.forEach(x=>{const r=pvCheck(c,nom||'',x);const sc=(r.ok?100:0)+((r.F&&r.F.k)||0);if(sc>bs){bs=sc;best=x;}});return best;
+}
 function crPvIdx(){
   if(window._pvIdx===undefined){try{window._pvIdx=JSON.parse(localStorage.getItem('crPvIdx')||'null')||{};}catch(e){window._pvIdx={};}}
   if(typeof MF!=='undefined'&&MF.pvv&&MF.pvv.length&&window._pvIdxSrc!==MF.pvv){window._pvIdxSrc=MF.pvv;Object.assign(window._pvIdx,crBuildPvIdx(MF.pvv));try{localStorage.setItem('crPvIdx',JSON.stringify(window._pvIdx));}catch(e){}}
@@ -1712,15 +1724,15 @@ function pvVerify(r){
   if(!r._pv)return null;const num=String(r._pv).trim();
   // Los planes de ahorro se identifican con un nº de solicitud solo de dígitos (ej. 32437182): vale si figura en el reporte de compradores,
   // si el reporte trae CUOTA / tipo plan de ahorro, y si NO es el DNI del referido.
-  const planOk=/^\d{6,9}$/.test(num)&&num!==String(refContact(+r['ID'],r).d||'')&&(!!(crPvIdx()||{})[num]||String(r['CUOTA']||'').trim()!==''||/PLAN/i.test(String(r['TIPO OPERACION']||'')));
+  const planOk=/^\d{6,9}$/.test(num)&&num!==String(refContact(+r['ID'],r).d||'');   // el número viene del CRM (no lo tipea el embajador); lo único que se descarta es que sea igual al DNI del referido
   if(!PV_FMT.test(num)&&!planOk)return {ok:false,F:{k:0},why:`"${num}" no tiene formato de preventa (parece un DNI u otro dato, no una PV)`,b:null};
   const I=crPvIdx();if(!I)return null;
-  const b=I[num];if(!b)return null;                                  // esa preventa no figura en el reporte: no se puede juzgar
+  const b=pvBuyer(num,r._sis||r['SISTEMA'],refContact(+r['ID'],r),`${r['NOMBRE']||''} ${r['APELLIDO']||''}`);if(!b)return null;                                  // esa preventa no figura en el reporte: no se puede juzgar
   const k=pvCheck(refContact(+r['ID'],r),`${r['NOMBRE']||''} ${r['APELLIDO']||''}`,b);return {ok:k.ok,F:k.F,why:k.why,b};
 }
 // Control (para mostrar en la tabla): usa la misma regla que el conteo
-function crControl(cli,dniRef,pv,id){
-  const I=crPvIdx(),b=I&&pv&&pv!=='—'?I[String(pv).trim()]:null;
+function crControl(cli,dniRef,pv,id,sis){
+  const b=(pv&&pv!=='—')?pvBuyer(pv,sis,refContact(id,{DNI:dniRef}),cli):null;
   if(!b)return {lvl:'none',txt:'Sin dato del comprador',b:null};
   const c=refContact(id,{DNI:dniRef}),k=pvCheck(c,cli,b);
   if(k.ok)return {lvl:'ok',txt:k.F.d?(k.F.n?'DNI y nombre coinciden':'Verificada ('+[k.F.d&&'DNI',k.F.s&&'apellido',k.F.c&&'cónyuge',k.F.t&&'teléfono',k.F.m&&'mail'].filter(Boolean).join(' + ')+')'):'Verificada ('+[k.F.n&&'nombre',k.F.t&&'teléfono',k.F.m&&'mail',k.F.c&&'cónyuge'].filter(Boolean).join(' + ')+')',b};
@@ -2218,6 +2230,42 @@ function renderDash(k){
 
 /* ════ DETALLE DE "REFERIDOS CON PREVENTA" (vive en Seguimiento de trámites por estado, usa sus mismos filtros) ════ */
 window._prevOpen=false;window._prevFilt='all';
+
+/* ════ Comparar con una lista propia de preventas: dice cuáles cuenta la página y, si no, por qué ════ */
+function compararLista(){
+  let m=document.getElementById('cmpModal');
+  if(!m){m=document.createElement('div');m.id='cmpModal';m.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.78);z-index:9999;display:flex;align-items:flex-start;justify-content:center;padding:36px 16px;overflow:auto';document.body.appendChild(m);}
+  m.innerHTML=`<div style="background:#1b1c1b;border:1px solid #444;border-radius:8px;max-width:1040px;width:100%;padding:20px;color:#eee">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px"><b style="letter-spacing:.04em">COMPARAR CON MI LISTA DE PREVENTAS</b><button class="btn-add" onclick="document.getElementById('cmpModal').remove()">Cerrar</button></div>
+    <div style="font-size:12px;color:#aaa;margin-bottom:8px">Pegá las filas de tu planilla (o solo los n&uacute;meros de preventa). Se leen los n&uacute;meros con formato PV 00000/00, US 00000/00, GR 0000-000 y los n&uacute;meros de solicitud que la p&aacute;gina ya conozca.</div>
+    <textarea id="cmpTxt" style="width:100%;height:130px;background:#111;color:#eee;border:1px solid #444;border-radius:6px;padding:8px;font-size:12px" placeholder="Pegá acá..."></textarea>
+    <div style="margin:8px 0"><button class="btn-add" onclick="runComparar()">Comparar</button></div>
+    <div id="cmpOut"></div></div>`;
+}
+function runComparar(){
+  const txt=document.getElementById('cmpTxt').value||'',out=document.getElementById('cmpOut');
+  const k=window._prevK0||window._lastK||{},nz=x=>String(x||'').trim().toUpperCase().replace(/\s+/g,' ');
+  const det=(k.prevDet||[]),dud=(k.dudosas||[]);
+  const known=new Set([...det.map(r=>nz(r.pv)),...dud.map(r=>nz(r.pv))]);
+  Object.values(typeof _vinc!=='undefined'?_vinc:{}).forEach(v=>known.add(nz(v.preventa)));
+  const toks=[];(txt.match(/[A-Za-z]{1,5}\s*\d{1,9}\/\d{1,4}|[A-Za-z]{1,5}\s*\d{3,6}-\d{1,4}|\b\d{6,9}\b/g)||[]).forEach(t=>{const x=nz(t);if(/^\d+$/.test(x)&&!known.has(x))return;if(!toks.includes(x))toks.push(x);});
+  if(!toks.length){out.innerHTML='<div style="color:#f87171">No encontr&eacute; n&uacute;meros de preventa en lo que pegaste.</div>';return;}
+  const rg=globalRange(),inR=d=>!rg||!d||((!rg[0]||d>=rg[0])&&(!rg[1]||d<rg[1]));
+  const pFC=v=>{const p=String(v||'').split(' ')[0].split('/');return p.length===3?new Date(+p[2],+p[1]-1,+p[0]):null;};
+  const man=(window._entDetAll||window._entDet||k.entDet||[]).filter(r=>r.manual);
+  let nOk=0,nIn=0;
+  const rows=toks.map(t=>{
+    const a=det.find(r=>nz(r.pv)===t),d=dud.find(r=>nz(r.pv)===t),m=man.find(r=>nz(r.pv)===t);
+    if(a){nOk++;const f=pFC(a.fp)||pFC(a.fc),en=inR(f);if(en)nIn++;
+      return {t,st:'ok',tx:`Cuenta &middot; ${_h(a.ref)} (ID ${a.id}) &middot; ${a.man?'cargada a mano':a.vinc?'recuperada por el cruce':'del reporte'} &middot; fecha ${a.fp?'de la preventa '+_h(a.fp):'de consulta '+_h((a.fc||'').split(' ')[0])} &middot; ${rg?(en?'<b style="color:#D6FF52">dentro</b> del per&iacute;odo filtrado':'<b style="color:#fbbf24">fuera</b> del per&iacute;odo filtrado'):'sin filtro de per&iacute;odo'}`};}
+    if(m){nOk++;return {t,st:'ok',tx:`Cuenta &middot; cargada a mano (${_h(m.ref||'')}) &middot; entrega ${_h(m.fe||'')}`};}
+    if(d)return {t,st:'no',tx:`<b>NO cuenta</b> &middot; ${_h(d.ref)} (ID ${d.id}) &middot; v&iacute;nculo dudoso: ${_h(d.why)}`};
+    const v=Object.values(typeof _vinc!=='undefined'?_vinc:{}).find(x=>nz(x.preventa)===t);
+    if(v)return {t,st:'no',tx:`<b>NO cuenta</b> &middot; el cruce la tiene para el referido ID ${v.referido_id} con estado "${_h(v.estado)}" (solo cuentan "auto" y "confirmado"); puede que ese referido no est&eacute; en los datos cargados`};
+    return {t,st:'no',tx:'<b>NO est&aacute;</b> en los datos que tiene la p&aacute;gina: ni en el reporte de preventas cargado ni en el cruce. Falta subir el reporte (o ese referido) y apretar Procesar.'};});
+  out.innerHTML=`<div style="margin:6px 0 10px;font-size:13px"><b>${nOk}</b> de ${toks.length} preventas de tu lista cuentan en la p&aacute;gina${rg?` &middot; <b>${nIn}</b> dentro del per&iacute;odo filtrado`:''}.</div>
+  <table class="mt"><tr><th>Preventa</th><th>Qu&eacute; pasa</th></tr>${rows.map(r=>`<tr><td style="font-weight:700;white-space:nowrap;color:${r.st==='ok'?'#D6FF52':'#f87171'}">${_h(r.t)}</td><td>${r.tx}</td></tr>`).join('')}</table>`;
+}
 function goPrevDet(){            // desde el KPI: ir a Seguimiento de trámites por estado y abrir el cuadro
   window._prevOpen=true;
   if(typeof mtView==='function')mtView('est');
@@ -2245,7 +2293,7 @@ function paintPrevDet(){
       vend:man?'—':(r.closer||'—'),co:man?'—':(r.co||r.closer||'—'),vendPV:man?'':(r.vendPV||''),esp:man?'—':(r.esp||'—'),
       manual:!!man,manId:r.manId,paid:isPaid(pv),fp:man?'':(r.fp||'')};
     o.dniRef=man?'':refDniOf(r.id);o.estCrm=man?'':(r.est||'');
-    o.ctl=man?{lvl:'man',txt:'Cargada a mano',b:null}:crControl(o.cli,o.dniRef,o.pv,r.id);
+    o.ctl=man?{lvl:'man',txt:'Cargada a mano',b:null}:crControl(o.cli,o.dniRef,o.pv,r.id,o.sis);
     const vv=(!man&&typeof _vinc!=='undefined'&&r.vinc)?_vinc[r.id]:null;o.vinculo=vv?{por:vv.match_por||'',conf:vv.confianza||'',est:vv.estado||''}:null;
     o.ent=!!fe||o.manual;o.trf=!o.manual&&!!o.co&&o.co!=='—'&&o.co!==o.vend&&o.vend!=='(sin asignar)';
     o.pe=o.paid?(pagos.find(p=>p.preventa===pv)||null):null;return o;};
@@ -2307,6 +2355,7 @@ function paintPrevDet(){
       <input type="text" id="prevQ" class="ep-emb-in" style="width:320px" placeholder="Buscar preventa, referido, embajador, vendedor..." value="${_h(window._prevQ||'')}" oninput="window._prevQ=this.value;paintPrevDet()" autocomplete="off">
       <button class="btn-add" onclick="openModal()"><svg viewBox="0 0 12 12"><path d="M6 1v10M1 6h10" stroke-width="1.5"/></svg>Agregar vinculaci&oacute;n manual</button>
       <button class="btn-add" onclick="exportPrevDet()" title="Descarga en Excel lo que ves en la tabla, con los datos del comprador de cada preventa para controlar el v&iacute;nculo">&#11015; Descargar Excel (${shown.length})</button>
+      <button class="btn-add" onclick="compararLista()" title="Pegá tu lista de preventas y te digo cuáles cuenta la página, cuáles no y por qué">&#9989; Comparar con mi lista</button>
     </div>
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:6px">${chip('all','Todos')}${chip('ent','Entregados')}${chip('noent','Sin entrega')}${chip('paid','Pagados')}${chip('pend','Pendientes de pago')}${chip('trf','Transferidos entre closers')}${chip('rev','&#9888; Vínculo a revisar')}</div>
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px"><span style="font-size:11px;color:var(--muted);align-self:center">Origen:</span>${chip('num','Con n&ordm; de preventa')}${chip('sin','Sin n&ordm; (solo sistema/fecha)')}${chip('cruce','Recuperadas por el cruce')}${chip('man','A mano')}</div>
