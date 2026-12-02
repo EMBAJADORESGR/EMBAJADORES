@@ -2244,7 +2244,12 @@ function paintPrevDet(){
     if(clF!=='all'&&(r.vend||'(sin asignar)')!==clF)return false;
     const ts=parseFC(r.fc);
     if(ts){if(td!==null&&ts<td)return false;if(th!==null&&ts>th+86399999)return false;}
-    else if(td!==null||th!==null){ if(r.k!=='man')return false; }
+    else if(td!==null||th!==null){
+      // las cargadas a mano no tienen fecha de consulta: se ubican por su fecha de ENTREGA (una entrega de octubre, aunque se haya pagado en noviembre, no es de noviembre)
+      if(r.k!=='man')return false;
+      const fd=_parseFe(r.fe),fts=fd?fd.getTime():0;if(!fts)return false;
+      if(td!==null&&fts<td)return false;if(th!==null&&fts>th+86399999)return false;
+    }
     return true;
   });
   const hayF=!!(emb||desde||hasta||pu!=='all'||clF!=='all');
