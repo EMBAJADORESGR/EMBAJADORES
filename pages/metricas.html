@@ -1089,7 +1089,14 @@ function globalRange(){
   if(_af==='custom'){const f=_df?_parseFe(_df):null,t2=_dt?_parseFe(_dt):null;if(t2)t2.setDate(t2.getDate()+1);return [f,t2||tom];}
   const n=parseInt(_af)||0;return [new Date(y,m,d-n),tom];
 }
+/* Trámites con Nº de trámite -1: son un error de carga, se eliminan de TODO el tablero (referidos, preventas, entregas, pagos, cruce). */
+function isM1(r){const id=+r['ID'];const q=(typeof _ident!=='undefined'&&_ident[id])||{};
+  return String(r['NRO TRAMITE CRM']==null?'':r['NRO TRAMITE CRM']).trim()==='-1'||String(q.nro_crm==null?'':q.nro_crm).trim()==='-1';}
+function purgeM1(){const raw=window._rawKPI;if(!raw)return;
+  ['_ref','_pv'].forEach(k=>{const a=raw[k];if(!a)return;for(let i=a.length-1;i>=0;i--)if(isM1(a[i]))a.splice(i,1);});
+  try{Object.keys(_vinc).forEach(id=>{if(isM1({ID:id}))delete _vinc[id];});}catch(e){}}
 function applyFilter(raw){
+  purgeM1();
   window._entFull=null;window._entRg=null;
   const rg=globalRange();
   if(!rg)return raw;
@@ -1112,6 +1119,7 @@ function cleanPV(rows){const _seen=new Set();return rows.filter(r=>{const n=`${(
 
 /* ════ CALC KPIs ════ */
 function calcKPIs(ref,pv,reg){
+  ref=ref.filter(r=>!isM1(r));pv=pv.filter(r=>!isM1(r));
   pv=applyPvOv(pv);
   const em={};ref.forEach(r=>{if(!em[r._e])em[r._e]={t:r._t,n:0};em[r._e].n++;});
   const emvs=Object.values(em);
@@ -1121,7 +1129,10 @@ function calcKPIs(ref,pv,reg){
   const entAll=pvAll.filter(r=>r._v&&r._fe),ent=rg?entAll.filter(r=>inRg(r._fe)):entAll,vsf=pv.filter(r=>r._v&&!r._fe);
   const pvIDs=new Set(pv.map(r=>+r['ID']));
   const manBase=rg?0:[29,85,121].filter(id=>!pvIDs.has(id)).length;
-  const mansAll=_manuales.filter(m=>m.activo),mans=rg?mansAll.filter(m=>inRg(m.fecha_entrega)):mansAll;
+  const _k=(p,sv)=>String(p||'').trim().toUpperCase().replace(/\s+/g,' ')+'|'+String(sv||'').trim().toUpperCase();
+  const _entPV=new Set(),_entPVn=new Set();entAll.forEach(r=>{_entPV.add(_k(r._pv,r._sis));_entPVn.add(_k(r._pv,''));});
+  // una entrega manual cuya preventa ya figura entregada en el reporte NO se suma de nuevo (sería doble conteo)
+  const mansAll=_manuales.filter(m=>m.activo&&!(String(m.preventa||'').trim()&&(_entPV.has(_k(m.preventa,m.sistema))||(!String(m.sistema||'').trim()&&_entPVn.has(_k(m.preventa,'')))))),mans=rg?mansAll.filter(m=>inRg(m.fecha_entrega)):mansAll;
   const totalEnt=ent.length+manBase+mans.length;
   const pagSet=new Set(_pagos.map(p=>p.preventa));
   const normEst=s=>{s=(s||'Sin estado').trim();if(s.includes('DNI'))return'Vinculado (DNI)';if(s.includes('Vinculado'))return'Pres. vinculado';return s||'Sin estado';};
@@ -2317,6 +2328,7 @@ const _vLabV={id:'vLabV',afterDatasetsDraw(ch){const c=ch.ctx;c.save();c.fillSty
 function paintActividad(){
   const raw=window._rawKPI,box=document.getElementById('act-box'),kEl=document.getElementById('act-k');
   if(!raw||!box||!kEl)return;
+  purgeM1();
   const base=(raw._pv&&raw._pv.length)?applyPvOv(raw._pv):(raw._ref||[]);
   // totales reales (sin filtro de período), con la misma fórmula del embudo
   const sv=[window._entRg,window._entFull];let k0;
@@ -2340,7 +2352,11 @@ function paintActividad(){
   const aExt=[...aSem].filter(e=>etp[e]==='Externo').length,aEmp=aSem.size-aExt;
   const reg=k0.totalReg||k0.totalEmb||0;
   // preventas (misma cuenta que el embudo: del reporte + cargadas a mano)
-  const refTot=k0.totalPV||k0.total||0,man=(k0.totalEnt||0)-(k0.entSis||0),prevTot=(k0.vinc||0)+man;
+  // Esta tarjeta (a diferencia de las otras, que son "de hoy") sigue el filtro de período: usa los mismos números que el embudo.
+  const rgOn=!!window._entRg,kf=(rgOn&&window._lastK)?window._lastK:k0;
+  const refTot=kf.totalPV||kf.total||0,man=(kf.totalEnt||0)-(kf.entSis||0),prevTot=(kf.vinc||0)+man;
+  const perT=rgOn?` \u00b7 ${periodoTxt()}`:'';
+  try{const nt=box.querySelector('.act-note');if(nt)nt.innerHTML=rgOn?'Hoy y semana: siempre al d&iacute;a de hoy &middot; <b style="color:var(--lime)">Referidos con preventa: sigue el filtro de per&iacute;odo</b>':'Siempre al d&iacute;a de hoy &middot; la tarjeta de preventas sigue el filtro de per&iacute;odo';}catch(e){}
   const prevSem=rows.filter(r=>wkOf(r)===monT&&r.v).length;
   const card=(t,l,v,small,s)=>`<div class="act-c" title="${_h(t)}"><div class="act-l">${l}</div><div class="act-v">${v}${small?`<small>${small}</small>`:''}</div><div class="act-s">${s}</div></div>`;
   kEl.innerHTML=
@@ -2348,8 +2364,8 @@ function paintActividad(){
       `Ayer: <b>${ayer}</b><br>Promedio de los 7 días anteriores: <b>${nf(avg7)}</b> por día<br>Esta semana (desde el lunes): <b>${semana}</b>`)+
     card('Embajadores distintos que cargaron al menos un referido de lunes a hoy.','EMBAJADORES QUE CARGARON ESTA SEMANA',aSem.size,reg?`de ${reg} registrados (${pct(aSem.size,reg)})`:'',
       `Semana pasada: <b>${aPrev.size}</b><br><b>${aEmp}</b> empleados · <b>${aExt}</b> externos`)+
-    card('Referidos que ya son preventa: el reporte trae número de preventa, sistema o fecha de entrega, o se cargó a mano / se recuperó por el cruce. Tocá para ver quién es cada uno en Seguimiento de trámites por estado.','REFERIDOS CON PREVENTA',prevTot,refTot?`de ${refTot} referidos (${pct(prevTot,refTot)})`:'',
-      `Con entrega: <b>${k0.totalEnt||0}</b>${(k0.dudosas&&k0.dudosas.length)?`<br><span style="color:#f87171;font-weight:700">&#9888; ${k0.dudosas.length} con v&iacute;nculo dudoso, NO sumadas</span>`:''}<br>De los cargados esta semana, ya con preventa: <b>${prevSem}</b><br><span style="color:var(--lime);font-weight:700">Tocá para ver el detalle &rarr;</span>`).replace('<div class="act-c"','<div class="act-c" id="act-prev-card" style="cursor:pointer" onclick="goPrevDet()"');
+    card('Referidos que ya son preventa: el reporte trae número de preventa, sistema o fecha de entrega, o se cargó a mano / se recuperó por el cruce. Tocá para ver quién es cada uno en Seguimiento de trámites por estado.','REFERIDOS CON PREVENTA'+(rgOn?_h(perT):''),prevTot,refTot?`de ${refTot} referidos (${pct(prevTot,refTot)})`:'',
+      `Con entrega${rgOn?' (entregadas en el per\u00edodo)':''}: <b>${kf.totalEnt||0}</b>${(kf.dudosas&&kf.dudosas.length)?`<br><span style="color:#f87171;font-weight:700">&#9888; ${kf.dudosas.length} con v&iacute;nculo dudoso, NO sumadas</span>`:''}<br>De los cargados esta semana, ya con preventa: <b>${prevSem}</b><br><span style="color:var(--lime);font-weight:700">Tocá para ver el detalle &rarr;</span>`).replace('<div class="act-c"','<div class="act-c" id="act-prev-card" style="cursor:pointer" onclick="goPrevDet()"');
   window._prevK0=k0;
   try{paintPrevDet();}catch(e){}
   // ---- gráfico por día (30 días) ----
