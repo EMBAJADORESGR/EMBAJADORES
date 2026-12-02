@@ -1095,6 +1095,19 @@ function isM1(r){const id=+r['ID'];const q=(typeof _ident!=='undefined'&&_ident[
 function purgeM1(){const raw=window._rawKPI;if(!raw)return;
   ['_ref','_pv'].forEach(k=>{const a=raw[k];if(!a)return;for(let i=a.length-1;i>=0;i--)if(isM1(a[i]))a.splice(i,1);});
   try{Object.keys(_vinc).forEach(id=>{if(isM1({ID:id}))delete _vinc[id];});}catch(e){}}
+/* Fecha de la PREVENTA (del reporte "Preventas vinculadas"); si no figura, null y se usa la fecha de consulta. */
+function pvDateOf(r){
+  try{const id=+r['ID'];let pv=String(r._pv||r['PREVENTA']||'').trim();
+    const m=_pvMan[id],v=_vinc[id];
+    if(m&&String(m.preventa||'').trim())pv=String(m.preventa).trim();
+    if(!pv&&v&&(v.estado==='auto'||v.estado==='confirmado'))pv=String(v.preventa||'').trim();
+    if(!pv)return null;
+    let f='';const I=crPvIdx();if(I&&I[pv])f=I[pv].f||'';
+    if(!f&&v&&String(v.preventa||'').trim()===pv&&v.pv_fecha)f=v.pv_fecha;
+    if(!f&&m&&m.pv_fecha)f=m.pv_fecha;
+    const d=f?_parseFe(f):null;return d&&!isNaN(d)?d:null;}catch(e){return null;}
+}
+const fmtDMY=d=>d?`${d.getDate()}/${d.getMonth()+1}/${d.getFullYear()}`:'';
 function applyFilter(raw){
   purgeM1();
   window._entFull=null;window._entRg=null;
@@ -1102,13 +1115,14 @@ function applyFilter(raw){
   if(!rg)return raw;
   const [from,to]=rg;
   const inR=r=>{const d=parseDate(r['FECHA CONSULTA']);return !d||((!from||d>=from)&&(!to||d<to));};
-  const fR=raw._ref.filter(inR),fP=raw._pv.filter(inR);
+  const inD=d=>(!from||d>=from)&&(!to||d<to);
+  const fR=raw._ref.filter(inR),fP=raw._pv.filter(r=>{const pd=pvDateOf(r);return pd?inD(pd):inR(r);});   // las preventas se ubican por FECHA DE PREVENTA (si no se conoce, la de consulta)
   window._entFull=raw._pv;window._entRg=rg;          // las ENTREGAS se miden por fecha de entrega, no de consulta
   const info=document.getElementById('filterInfo');
   const last=to?new Date(to.getTime()-864e5):null;
   const fs=from?from.toLocaleDateString('es-AR',{day:'2-digit',month:'short'}):'inicio';
   const ts=last?last.toLocaleDateString('es-AR',{day:'2-digit',month:'short'}):'hoy';
-  info.textContent=`Período: ${fs} → ${ts} · referidos y preventas por fecha de consulta (${fR.length} de ${raw._ref.length}) · entregas y pagos por fecha de entrega / pago`;
+  info.textContent=`Período: ${fs} → ${ts} · referidos por fecha de consulta (${fR.length} de ${raw._ref.length}) · preventas por fecha de la preventa (si no figura, la de consulta) · entregas y pagos por fecha de entrega / pago`;
   info.classList.add('vis');
   return {_ref:fR,_pv:fP,_reg:raw._reg};
 }
@@ -1208,7 +1222,7 @@ function calcKPIs(ref,pv,reg){
     closer:((r['CLOSER']||'').trim())||'(sin asignar)',co:((r._co||'').trim())||((r['CLOSER']||'').trim())||'(sin asignar)',
     esp:espDe((r['PERFIL CRM']||'').trim()),team:(r['PERFIL CRM']||'').trim(),
     vendPV:vendKey?((r[vendKey]||'').trim()||'—'):null,
-    num:!!r._pv,man:!!r._man,vinc:!!r._vinc,est:normEst(r['Estado']),fc:r['FECHA CONSULTA']||''}));
+    num:!!r._pv,man:!!r._man,vinc:!!r._vinc,est:normEst(r['Estado']),fc:r['FECHA CONSULTA']||'',fp:fmtDMY(pvDateOf(r))}));
   // Referidos con presupuesto/DNI vinculado en el CRM pero SIN número de preventa en el cruce (a revisar)
   const revisar=pv.filter(r=>!r._v&&/vinculado|dni igual/i.test(r['Estado']||'')).map(r=>({
     id:+r['ID'],ref:`${(r['NOMBRE']||'').trim()} ${(r['APELLIDO']||'').trim()}`,emb:r._e,closer:((r['CLOSER']||'').trim())||'(sin asignar)',estado:(r['Estado']||'').trim()}));
@@ -1322,6 +1336,8 @@ function renderRegistro(){
 function regPickWk(k){window._regWk=k;renderRegistro();}
 
 /* ════ PV A MANO (lápiz) ════ */
+/* Referidos cuya preventa se decidió NO contar (se puede revertir con "Es correcta" en el bloque de v\u00ednculos dudosos). */
+const PV_NOCUENTA=new Set([371]);
 function applyPvOv(pv){
   const out=pv.map(r=>{const id=+r['ID'],o=_pvMan[id];
     if(o&&String(o.preventa||'').trim())
@@ -1333,6 +1349,7 @@ function applyPvOv(pv){
       const conf=v&&v.estado==='confirmado'&&String(v.preventa||'').trim()===String(cand._pv).trim();
       if(conf)sc=900;
       else{
+        if(PV_NOCUENTA.has(id))return {...r,_v:false,_pv:'',_sis:'',_fe:'',_dud:{pv:cand._pv,sis:cand._sis||r._sis||'',fe:cand._fe||r._fe||'',why:'Excluida a pedido: el DNI cargado por el embajador no es real (11111122) y no se pudo verificar la compra. Si es correcta, tocá "Es correcta".',b:null,vinc:!!cand._vinc}};
         const c=pvVerify(cand);
         if(c&&!c.ok)return {...r,_v:false,_pv:'',_sis:'',_fe:'',_dud:{pv:cand._pv,sis:cand._sis||r._sis||'',fe:cand._fe||r._fe||'',why:c.why,b:c.b,vinc:!!cand._vinc}};
         if(c&&c.ok)sc=(c.F&&c.F.k)||1;}
@@ -2226,7 +2243,7 @@ function paintPrevDet(){
     const o={id:man?null:r.id,nro:r.nro||'',cli:(r.ref||'—').trim(),emb:r.emb||'—',pv,sis:r.sis&&r.sis!=='—'?r.sis:'—',fe,fc:man?'':(r.fc||''),k:man?'man':origK(r),
       tipo:man?(r.tipo||etp[r.emb]||'Empleado'):(etp[r.emb]||'Empleado'),
       vend:man?'—':(r.closer||'—'),co:man?'—':(r.co||r.closer||'—'),vendPV:man?'':(r.vendPV||''),esp:man?'—':(r.esp||'—'),
-      manual:!!man,manId:r.manId,paid:isPaid(pv)};
+      manual:!!man,manId:r.manId,paid:isPaid(pv),fp:man?'':(r.fp||'')};
     o.dniRef=man?'':refDniOf(r.id);o.estCrm=man?'':(r.est||'');
     o.ctl=man?{lvl:'man',txt:'Cargada a mano',b:null}:crControl(o.cli,o.dniRef,o.pv,r.id);
     const vv=(!man&&typeof _vinc!=='undefined'&&r.vinc)?_vinc[r.id]:null;o.vinculo=vv?{por:vv.match_por||'',conf:vv.confianza||'',est:vv.estado||''}:null;
@@ -2239,7 +2256,7 @@ function paintPrevDet(){
     if(emb&&!(r.emb||'').toLowerCase().includes(emb))return false;
     if(pu!=='all'&&puRow({tipo:r.tipo,emb:r.emb})!==pu)return false;
     if(clF!=='all'&&(r.vend||'(sin asignar)')!==clF)return false;
-    const ts=parseFC(r.fc);
+    const ts=parseFC(r.fp||r.fc);       // por fecha de preventa; si no se conoce, la de consulta
     if(ts){if(td!==null&&ts<td)return false;if(th!==null&&ts>th+86399999)return false;}
     else if(td!==null||th!==null){
       // las cargadas a mano no tienen fecha de consulta: se ubican por su fecha de ENTREGA (una entrega de octubre, aunque se haya pagado en noviembre, no es de noviembre)
@@ -2294,8 +2311,8 @@ function paintPrevDet(){
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:6px">${chip('all','Todos')}${chip('ent','Entregados')}${chip('noent','Sin entrega')}${chip('paid','Pagados')}${chip('pend','Pendientes de pago')}${chip('trf','Transferidos entre closers')}${chip('rev','&#9888; Vínculo a revisar')}</div>
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px"><span style="font-size:11px;color:var(--muted);align-self:center">Origen:</span>${chip('num','Con n&ordm; de preventa')}${chip('sin','Sin n&ordm; (solo sistema/fecha)')}${chip('cruce','Recuperadas por el cruce')}${chip('man','A mano')}</div>
     ${window._prevFilt==='trf'?`<div class="fn-s" style="margin:0 0 8px"><b style="color:var(--lime)">${cnt('trf')} transferencias:</b> la comisi&oacute;n se divide entre el closer original y el actual.</div>`:''}
-    <div style="overflow:auto;max-height:620px"><table class="mt" id="tPrevDet"><tr><th>#</th><th>N&ordm; tr&aacute;mite</th><th>Cliente (referido)</th><th>Embajador</th><th>N&ordm; preventa</th><th>Sistema</th><th>Closer original</th><th>Closer actual</th>${vk?'<th>Vendedor preventa</th>':''}<th>Especialidad</th><th>Fecha consulta</th><th>Control del v&iacute;nculo</th><th>Estado</th><th class="r">Pago</th></tr>`+
-    (shown.length?shown.map((r,i)=>`<tr><td class="r" style="color:var(--muted)">${i+1}</td><td style="font-weight:700;white-space:nowrap">${r.nro?_h(r.nro):'&mdash;'}</td><td class="name">${_h(r.cli)}</td><td>${_h(r.emb)}</td><td style="${r.pv==='—'?'color:var(--amber)':'font-weight:700'}">${_h(r.pv)}</td><td>${_h(r.sis)}</td><td class="name">${_h(r.co)}</td><td class="name">${_h(r.vend)}${r.trf?' <span class="tag-manual" title="Transferido: dividir comisión">Transferido</span>':''}</td>${vk?`<td class="name">${_h(r.vendPV)}</td>`:''}<td>${_h(r.esp)}</td><td>${_h((r.fc||'').split(' ')[0]||'—')}</td><td>${ctlCell(r)}</td><td>${estCell(r)}</td><td class="r">${pagoCell(r)}</td></tr>`).join(''):`<tr><td colspan="${vk?14:13}" style="color:var(--muted);padding:12px 10px">Sin resultados.</td></tr>`)+
+    <div style="overflow:auto;max-height:620px"><table class="mt" id="tPrevDet"><tr><th>#</th><th>N&ordm; tr&aacute;mite</th><th>Cliente (referido)</th><th>Embajador</th><th>N&ordm; preventa</th><th>Sistema</th><th>Closer original</th><th>Closer actual</th>${vk?'<th>Vendedor preventa</th>':''}<th>Especialidad</th><th>Fecha consulta</th><th>Fecha preventa</th><th>Control del v&iacute;nculo</th><th>Estado</th><th class="r">Pago</th></tr>`+
+    (shown.length?shown.map((r,i)=>`<tr><td class="r" style="color:var(--muted)">${i+1}</td><td style="font-weight:700;white-space:nowrap">${r.nro?_h(r.nro):'&mdash;'}</td><td class="name">${_h(r.cli)}</td><td>${_h(r.emb)}</td><td style="${r.pv==='—'?'color:var(--amber)':'font-weight:700'}">${_h(r.pv)}</td><td>${_h(r.sis)}</td><td class="name">${_h(r.co)}</td><td class="name">${_h(r.vend)}${r.trf?' <span class="tag-manual" title="Transferido: dividir comisión">Transferido</span>':''}</td>${vk?`<td class="name">${_h(r.vendPV)}</td>`:''}<td>${_h(r.esp)}</td><td>${_h((r.fc||'').split(' ')[0]||'—')}</td><td style="font-weight:700">${_h(r.fp||'—')}</td><td>${ctlCell(r)}</td><td>${estCell(r)}</td><td class="r">${pagoCell(r)}</td></tr>`).join(''):`<tr><td colspan="${vk?15:14}" style="color:var(--muted);padding:12px 10px">Sin resultados.</td></tr>`)+
     `</table></div></div>`:'')+`</div>`;
   if(hadFocus){const i=document.getElementById('prevQ');if(i){i.focus();const l=i.value.length;try{i.setSelectionRange(l,l);}catch(e){}}}
 }
@@ -2305,7 +2322,7 @@ async function exportPrevDet(){
   const orig={num:'Preventa en el reporte',sin:'Solo sistema/fecha',cruce:'Recuperada por el cruce',man:'Cargada a mano'};
   const aoa=[['N\u00BA tr\u00E1mite CRM','ID referido','Referido','DNI referido','Embajador','Estado CRM','N\u00BA preventa','Sistema','Origen del v\u00EDnculo','Cruce: coincidi\u00F3 por','Cruce: confianza','Cruce: estado','Comprador seg\u00FAn Preventas vinculadas','DNI comprador','C\u00F3nyuge del comprador','Fecha de la preventa','Vendedor de la preventa','CONTROL DEL V\u00CDNCULO','Closer original','Closer actual','Fecha consulta','Fecha entrega','Estado de entrega','Estado de pago','Fecha de pago']];
   rows.forEach(r=>{const b=r.ctl.b||{},v=r.vinculo||{};
-    aoa.push([r.nro||'',r.id||'',r.cli,r.dniRef||'',r.emb,r.estCrm||'',r.pv==='\u2014'?'':r.pv,r.sis==='\u2014'?'':r.sis,orig[r.k]||'',v.por||'',v.conf||'',v.est||'',b.n||'',b.d||'',b.c||'',b.f||'',b.v||'',
+    aoa.push([r.nro||'',r.id||'',r.cli,r.dniRef||'',r.emb,r.estCrm||'',r.pv==='\u2014'?'':r.pv,r.sis==='\u2014'?'':r.sis,orig[r.k]||'',v.por||'',v.conf||'',v.est||'',b.n||'',b.d||'',b.c||'',b.f||r.fp||'',b.v||'',
       (r.ctl.lvl==='none'?(hasIdx?'Sin dato del comprador (preventa no figura en el reporte)':'Subir "Preventas vinculadas" para controlar'):r.ctl.txt),r.co==='\u2014'?'':r.co,r.vend==='\u2014'?'':r.vend,(r.fc||'').split(' ')[0],r.fe||'',r.ent?'Entregada':'Sin entrega',r.ent?(r.paid?'Pagado':'Pendiente'):'',r.pe&&r.pe.fecha_pago?r.pe.fecha_pago:'']);});
   const stamp=new Date().toISOString().slice(0,10),name=`preventas_vinculadas_${stamp}`;
   try{
@@ -2478,7 +2495,7 @@ function embudoHTML(k){
   const emb=n(k.totalEmb),ref=n(k.totalPV||k.total),ent=n(k.totalEnt),man=ent-n(k.entSis),prev=n(k.vinc)+man,vsf=n(k.vincSF);
   const pc=(x,b)=>b>0?(x/b*100).toFixed(1).replace('.',',')+'%':'0%';
   const note=document.getElementById('embudo-note');
-  if(note)note.innerHTML=`${vsf} preventas todav&iacute;a sin entrega${k.rangoActivo?' &middot; referidos y preventas por fecha de consulta, entregas por fecha de entrega (pueden venir de consultas anteriores al per&iacute;odo)':''}`;
+  if(note)note.innerHTML=`${vsf} preventas todav&iacute;a sin entrega${k.rangoActivo?' &middot; preventas por fecha de la preventa (si no figura, la de consulta), entregas por fecha de entrega (pueden venir de consultas anteriores al per&iacute;odo)':''}`;
   return `<div class="fn-cell"><div class="fn-v">${emb}</div><div class="fn-l">EMBAJADORES</div><div class="fn-s">que ya refirieron &middot; ${n(k.empEmb)} nuestros &middot; ${n(k.extEmb)} externos</div></div>
   <div class="fn-cell"><div class="fn-v">${ref}</div><div class="fn-l">REFERIDOS</div><div class="fn-s">${emb?(ref/emb).toFixed(1).replace('.',','):'0'} por embajador &middot; ${n(k.refEmp)} de empleados &middot; ${n(k.refExt)} de externos</div></div>
   <div class="fn-cell"><div class="fn-v lime">${prev}</div><div class="fn-l">PREVENTA</div><div class="fn-s">${pc(prev,ref)} de los referidos &middot; ${n(k.vinc)} del reporte + ${man} manuales</div></div>
