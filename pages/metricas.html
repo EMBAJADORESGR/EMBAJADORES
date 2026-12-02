@@ -1333,10 +1333,6 @@ function applyPvOv(pv){
       const conf=v&&v.estado==='confirmado'&&String(v.preventa||'').trim()===String(cand._pv).trim();
       if(conf)sc=900;
       else{
-        // El reporte de preventas dice con qué DNI de preventa cruzó ("DNI Igual al DNI preventa N"): si ese N no es el DNI del referido, el vínculo es falso
-        const mm=!cand._vinc&&/DNI\s+Igual\s+al\s+DNI\s+preventa\s+(\d{6,9})/i.exec(String(r['Estado']||''));
-        if(mm){const rd=refContact(id,r).d;
-          if(rd&&String(rd)!==mm[1])return {...r,_v:false,_pv:'',_sis:'',_fe:'',_dud:{pv:cand._pv,sis:cand._sis||r._sis||'',fe:cand._fe||r._fe||'',why:`El reporte vinculó esta preventa por el DNI ${mm[1]}, que no es el del referido (${rd}). La preventa es de otra persona.`,b:null,vinc:false}};}
         const c=pvVerify(cand);
         if(c&&!c.ok)return {...r,_v:false,_pv:'',_sis:'',_fe:'',_dud:{pv:cand._pv,sis:cand._sis||r._sis||'',fe:cand._fe||r._fe||'',why:c.why,b:c.b,vinc:!!cand._vinc}};
         if(c&&c.ok)sc=(c.F&&c.F.k)||1;}
@@ -1682,9 +1678,10 @@ function refContact(id,r){const q=(typeof _ident!=='undefined'&&_ident[id])||{};
 function pvCheck(c,nom,b){
   const nr=crToks(nom),nb=crToks((b.n||'').replace(',',' ')),nc=b.c?crToks(b.c.replace(',',' ')):null;
   const F={d:!!c.d&&(c.d===b.d||c.d===b.d2),t:!!c.t&&(b.t||[]).includes(c.t),m:!!c.m&&(b.m||[]).includes(c.m),n:crSub(nr,nb),c:!!nc&&crSub(nr,nc)};
-  let ok=(F.d&&(F.n||F.c||F.t||F.m))||([F.t,F.m,F.n].filter(Boolean).length>=2)||(F.c&&(F.t||F.m||F.d));
+  F.s=!F.n&&nr.some(t=>t.length>=4&&nb.includes(t));       // comparten al menos una palabra de 4+ letras (ej. el apellido)
+  let ok=(F.d&&(F.n||F.s||F.c||F.t||F.m))||([F.t,F.m,F.n].filter(Boolean).length>=2)||(F.c&&(F.t||F.m||F.d));
   if(!c.d&&!c.t&&!c.m)ok=F.n||F.c;
-  F.k=[F.d,F.t,F.m,F.n,F.c].filter(Boolean).length;                     // el referido no tiene contacto guardado: solo se puede comparar el nombre
+  F.k=[F.d,F.t,F.m,F.n||F.s,F.c].filter(Boolean).length;                     // el referido no tiene contacto guardado: solo se puede comparar el nombre
   let why='';
   if(!ok){
     if(F.d)why='Solo coincide el DNI (el nombre, teléfono y mail son distintos)';
@@ -1693,7 +1690,7 @@ function pvCheck(c,nom,b){
   }
   return {ok,F,why};
 }
-const PV_FMT=/^[A-Za-z]{1,5}\s*\d{1,9}\/\d{1,4}$/;
+const PV_FMT=/^(?:[A-Za-z]{1,5}\s*\d{1,9}\/\d{1,4}|[A-Za-z]{1,5}\s*\d{3,6}-\d{1,4})$/;
 function pvVerify(r){
   if(!r._pv)return null;const num=String(r._pv).trim();
   // Los planes de ahorro se identifican con un nº de solicitud solo de dígitos (ej. 32437182): vale si figura en el reporte de compradores,
@@ -1709,7 +1706,7 @@ function crControl(cli,dniRef,pv,id){
   const I=crPvIdx(),b=I&&pv&&pv!=='—'?I[String(pv).trim()]:null;
   if(!b)return {lvl:'none',txt:'Sin dato del comprador',b:null};
   const c=refContact(id,{DNI:dniRef}),k=pvCheck(c,cli,b);
-  if(k.ok)return {lvl:'ok',txt:k.F.d?(k.F.n?'DNI y nombre coinciden':'Verificada ('+[k.F.d&&'DNI',k.F.c&&'cónyuge',k.F.t&&'teléfono',k.F.m&&'mail'].filter(Boolean).join(' + ')+')'):'Verificada ('+[k.F.n&&'nombre',k.F.t&&'teléfono',k.F.m&&'mail',k.F.c&&'cónyuge'].filter(Boolean).join(' + ')+')',b};
+  if(k.ok)return {lvl:'ok',txt:k.F.d?(k.F.n?'DNI y nombre coinciden':'Verificada ('+[k.F.d&&'DNI',k.F.s&&'apellido',k.F.c&&'cónyuge',k.F.t&&'teléfono',k.F.m&&'mail'].filter(Boolean).join(' + ')+')'):'Verificada ('+[k.F.n&&'nombre',k.F.t&&'teléfono',k.F.m&&'mail',k.F.c&&'cónyuge'].filter(Boolean).join(' + ')+')',b};
   return {lvl:(k.F.d||k.F.n||k.F.t||k.F.m||k.F.c)?'warn':'bad',txt:k.why,b};
 }
 function refDniOf(id){
