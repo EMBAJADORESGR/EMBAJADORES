@@ -665,6 +665,7 @@ CREATE POLICY "auth_all" ON emb_tramites FOR ALL TO authenticated USING (true) W
       <div class="tot-side"><div class="big-l">EXTERNOS</div><div class="big-v2" id="bkExt" style="color:#fff">&mdash;</div><div class="big-s">clientes y otros</div></div>
       <div class="tot-side" style="background:rgba(214,255,82,.07);cursor:pointer" onclick="var e=document.getElementById('reg-box');if(e)e.scrollIntoView({behavior:'smooth',block:'start'})"><div class="big-l">NUEVOS REGISTROS</div><div class="big-v2" id="bkNew" style="color:var(--green)">&mdash;</div><div class="big-s" id="bkNewS">en el per&iacute;odo elegido</div></div>
     </div>
+    <div data-v="dash" class="cbox" id="act-emb" style="margin-bottom:16px;display:none"></div>
     <!-- ACTIVIDAD DE REFERIDOS -->
     <div data-v="dash" class="cbox" id="act-box" style="margin-bottom:16px;">
       <div class="cbox-header"><div class="cbox-title">ACTIVIDAD DE REFERIDOS &mdash; C&Oacute;MO VAMOS</div><div class="act-note">Siempre al d&iacute;a de hoy &middot; no cambia con el filtro de per&iacute;odo</div></div>
@@ -1203,7 +1204,7 @@ function calcKPIs(ref,pv,reg){
 
   const prevByEmb={};pv.forEach(r=>{if(r._v)prevByEmb[r._e]=(prevByEmb[r._e]||0)+1;});
   const refByEmb={};ref.forEach(r=>{refByEmb[r._e]=(refByEmb[r._e]||0)+1;});
-  return{refByEmb,prevByEmb,embTipoMap,total:ref.length,totalPV:pv.length,totalEmb:emvs.length,totalReg:regLen,
+  return{refByEmb,prevByEmb,embTipoMap,total:ref.length,totalPV:pv.length,totalEmb:emvs.length,emb2:emvs.filter(e=>e.n>=2).length,totalReg:regLen,
     empEmb:emvs.filter(e=>e.t!=='Externo').length,extEmb:emvs.filter(e=>e.t==='Externo').length,
     refEmp:ref.filter(r=>r._t!=='Externo').length,refExt:ref.filter(r=>r._t==='Externo').length,
     dudosas:pv.filter(r=>r._dud).map(r=>{const q=(typeof _ident!=='undefined'&&_ident[+r['ID']])||{};return {id:+r['ID'],nro:String(r['NRO TRAMITE CRM']||q.nro_crm||'').trim(),ref:`${(r['NOMBRE']||'').trim()} ${(r['APELLIDO']||'').trim()}`.trim(),dni:String(r['DNI']||q.dni||'').trim(),emb:r._e||'',pv:r._dud.pv,sis:r._dud.sis,fe:r._dud.fe,why:r._dud.why,b:r._dud.b,vinc:r._dud.vinc,fc:r['FECHA CONSULTA']||'',paid:pagSet.has(r._dud.pv)};}),
@@ -1320,7 +1321,12 @@ function applyPvOv(pv){
     if(cand._v&&cand._pv){                               // verificación: solo cuenta si coinciden al menos dos datos
       const conf=v&&v.estado==='confirmado'&&String(v.preventa||'').trim()===String(cand._pv).trim();
       if(conf)sc=900;
-      else{const c=pvVerify(cand);
+      else{
+        // El reporte de preventas dice con qué DNI de preventa cruzó ("DNI Igual al DNI preventa N"): si ese N no es el DNI del referido, el vínculo es falso
+        const mm=!cand._vinc&&/DNI\s+Igual\s+al\s+DNI\s+preventa\s+(\d{6,9})/i.exec(String(r['Estado']||''));
+        if(mm){const rd=refContact(id,r).d;
+          if(rd&&String(rd)!==mm[1])return {...r,_v:false,_pv:'',_sis:'',_fe:'',_dud:{pv:cand._pv,sis:cand._sis||r._sis||'',fe:cand._fe||r._fe||'',why:`El reporte vinculó esta preventa por el DNI ${mm[1]}, que no es el del referido (${rd}). La preventa es de otra persona.`,b:null,vinc:false}};}
+        const c=pvVerify(cand);
         if(c&&!c.ok)return {...r,_v:false,_pv:'',_sis:'',_fe:'',_dud:{pv:cand._pv,sis:cand._sis||r._sis||'',fe:cand._fe||r._fe||'',why:c.why,b:c.b,vinc:!!cand._vinc}};
         if(c&&c.ok)sc=(c.F&&c.F.k)||1;}
     }
@@ -1679,7 +1685,10 @@ function pvCheck(c,nom,b){
 const PV_FMT=/^[A-Za-z]{1,5}\s*\d{1,9}\/\d{1,4}$/;
 function pvVerify(r){
   if(!r._pv)return null;const num=String(r._pv).trim();
-  if(!PV_FMT.test(num))return {ok:false,F:{k:0},why:`"${num}" no tiene formato de preventa (parece un DNI u otro dato, no una PV)`,b:null};
+  // Los planes de ahorro se identifican con un nº de solicitud solo de dígitos (ej. 32437182): vale si figura en el reporte de compradores,
+  // si el reporte trae CUOTA / tipo plan de ahorro, y si NO es el DNI del referido.
+  const planOk=/^\d{6,9}$/.test(num)&&num!==String(refContact(+r['ID'],r).d||'')&&(!!(crPvIdx()||{})[num]||String(r['CUOTA']||'').trim()!==''||/PLAN/i.test(String(r['TIPO OPERACION']||'')));
+  if(!PV_FMT.test(num)&&!planOk)return {ok:false,F:{k:0},why:`"${num}" no tiene formato de preventa (parece un DNI u otro dato, no una PV)`,b:null};
   const I=crPvIdx();if(!I)return null;
   const b=I[num];if(!b)return null;                                  // esa preventa no figura en el reporte: no se puede juzgar
   const k=pvCheck(refContact(+r['ID'],r),`${r['NOMBRE']||''} ${r['APELLIDO']||''}`,b);return {ok:k.ok,F:k.F,why:k.why,b};
@@ -2843,6 +2852,30 @@ function paintTotal(k){
   if(tot==null)return;
   $('bkTot').textContent=tot;$('bkEmp').textContent=emp;$('bkExt').textContent=ext;
   if(typeof _regDb!=='undefined'&&_regDb.length)$('bkTotS').textContent='registrados en el programa (sin duplicados por DNI)';
+  try{paintActivos(k,tot,emp,ext);}catch(e){console.warn('paintActivos',e);}
+}
+function periodoTxt(){
+  const rg=globalRange();if(!rg)return 'desde que arranc\u00f3 el programa';
+  if(_af==='month')return 'este mes';if(_af==='prevmonth')return 'el mes pasado';
+  if(_af==='custom'){return 'del '+(_df||'inicio').split('-').reverse().join('/')+' al '+(_dt||'hoy').split('-').reverse().join('/');}
+  const nn=parseInt(_af)||0;return nn?`\u00faltimos ${nn} d\u00edas`:'en el per\u00edodo';
+}
+/* Embajadores que USAN el programa = cargaron al menos un referido (cuenta empleados y externos). Respeta el filtro de per\u00edodo. */
+function paintActivos(k,tot,emp,ext){
+  const el=document.getElementById('act-emb');if(!el||!k)return;
+  const n=v=>(!isNaN(v)&&v!==undefined&&v!==null)?v:0;
+  const pc=(x,b)=>b>0?Math.round(x/b*100)+'%':'\u2014';
+  const A=n(k.totalEmb),E=n(k.empEmb),X=n(k.extEmb),M=n(k.emb2),R=n(k.total);
+  el.style.display='';
+  const cell=(v,l,s,cls)=>`<div class="fn-cell"><div class="fn-v ${cls||''}">${v}</div><div class="fn-l">${l}</div><div class="fn-s">${s}</div></div>`;
+  el.innerHTML=`<div class="cbox-header"><div class="cbox-title">EMBAJADORES QUE EST\u00c1N USANDO EL PROGRAMA &mdash; REFIRIERON GENTE</div><div class="act-note">${_h(periodoTxt())} &middot; cambia con el filtro de per\u00edodo (por fecha de consulta del referido)</div></div>
+  <div class="fn-grid" style="grid-template-columns:repeat(auto-fit,minmax(190px,1fr))">
+  ${cell(A,'EMBAJADORES ACTIVOS','cargaron al menos 1 referido '+_h(periodoTxt()),'lime')}
+  ${cell(pc(A,tot),'DEL PADR\u00d3N','de '+n(tot)+' registrados (empleados + externos)')}
+  ${cell(E,'NUESTROS','empleados \u00b7 '+pc(E,emp)+' de '+n(emp)+' registrados')}
+  ${cell(X,'EXTERNOS','clientes y otros \u00b7 '+pc(X,ext)+' de '+n(ext)+' registrados')}
+  ${cell(M,'REFIRIERON 2 O M\u00c1S','repetidores \u00b7 '+(A?(R/A).toFixed(1).replace('.',','):'0')+' referidos por embajador activo')}
+  </div>`;
 }
 const _fmt$=v=>'$'+Math.round(v).toLocaleString('es-AR');
 /* ════ GESTIÓN PAGOS ════ */
@@ -3094,4 +3127,4 @@ document.addEventListener('DOMContentLoaded',()=>setTimeout(loadSupabaseData,500
 })();
 </script>
 </body>
-</html>v
+</html>
