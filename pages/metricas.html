@@ -885,11 +885,32 @@ CREATE POLICY "auth_all" ON emb_tramites FOR ALL TO authenticated USING (true) W
           <div class="f-group"><label class="f-label">Fecha de entrega</label><input class="f-input" type="date" name="fecha_entrega"></div>
           <div class="f-group"><label class="f-label">Motivo</label><input class="f-input" name="motivo" placeholder="Ej: C&oacute;nyuge, cr&eacute;dito a nombre de tercero..."></div>
         </div>
+        <div class="form-grid">
+          <div class="f-group"><label class="f-label">Fecha de pago (si ya se pag&oacute;)</label><input class="f-input" type="date" name="fecha_pago"><div style="font-size:11px;color:var(--muted)">Hace falta el n&ordm; de preventa y la fecha de entrega.</div></div>
+        </div>
         <div class="form-grid full">
           <div class="f-group"><label class="f-label">Notas</label><textarea class="f-textarea" name="notas" placeholder="Ej: DNI del c&oacute;nyuge, nombre en la preventa, confirmado por..."></textarea></div>
         </div>
         <button type="submit" class="btn-submit" id="btnSub">Guardar vinculaci&oacute;n</button>
       </form>
+    </div>
+  </div>
+</div>
+
+<div class="modal-bg" id="modalEP" onclick="if(event.target===this)closeEP()">
+  <div class="modal-panel">
+    <div class="modal-header">
+      <span class="modal-title">Registrar entrega y pago</span>
+      <button class="modal-close" onclick="closeEP()"><svg viewBox="0 0 12 12"><path d="M1 1l10 10M11 1L1 11" stroke-width="1.5" stroke-linecap="round"/></svg></button>
+    </div>
+    <div class="modal-body">
+      <div class="modal-info" id="epInfo"></div>
+      <div class="form-grid">
+        <div class="f-group"><label class="f-label">Fecha de entrega</label><input class="f-input" type="date" id="epFe"><div id="epFeNote" style="font-size:11px;color:var(--muted)"></div></div>
+        <div class="f-group"><label class="f-label">Fecha de pago</label><input class="f-input" type="date" id="epFp"><div style="font-size:11px;color:var(--muted)">Dejala vac&iacute;a si todav&iacute;a no se pag&oacute;.</div></div>
+      </div>
+      <p class="modal-desc" style="margin-top:4px">La entrega se cuenta por su fecha y el pago por la fecha de pago, en el per&iacute;odo que elijas arriba. Para registrar un pago hace falta la fecha de entrega.</p>
+      <button type="button" class="btn-submit" id="epSave" onclick="saveEP()">Guardar</button>
     </div>
   </div>
 </div>
@@ -2300,8 +2321,14 @@ function paintPrevDet(){
     const vv=(!man&&typeof _vinc!=='undefined'&&r.vinc)?_vinc[r.id]:null;o.vinculo=vv?{por:vv.match_por||'',conf:vv.confianza||'',est:vv.estado||''}:null;
     o.ent=!!fe||o.manual;o.trf=!o.manual&&!!o.co&&o.co!=='—'&&o.co!==o.vend&&o.vend!=='(sin asignar)';
     o.pe=o.paid?(pagos.find(p=>p.preventa===pv)||null):null;return o;};
-  const rows=(k.prevDet||[]).map(r=>mk(r,false));
-  const manDet=(window._entDet||k.entDet||[]).filter(r=>r.manual).map(r=>mk(r,true));
+  const _np=v=>String(v==null?'':v).replace(/\s+/g,'').toUpperCase();
+  const manIdx={};(typeof _manuales!=='undefined'?_manuales:[]).forEach(m=>{if(m.activo&&_np(m.preventa)&&m.fecha_entrega){manIdx[_np(m.preventa)+'|'+_np(m.sistema)]=m;}});
+  const usedMan=new Set();
+  const rows=(k.prevDet||[]).map(r=>{const o=mk(r,false);
+    if(!o.fe&&o.pv!=='—'){const m=manIdx[_np(o.pv)+'|'+_np(o.sis==='—'?'':o.sis)]||manIdx[_np(o.pv)+'|'];
+      if(m){o.fe=m.fecha_entrega;o.ent=true;o.manual=true;o.manId=m.id;o.viaMan=true;usedMan.add(m.id);}}
+    return o;});
+  const manDet=(window._entDet||k.entDet||[]).filter(r=>r.manual&&!usedMan.has(r.manId)).map(r=>mk(r,true));
   const q=(window._prevQ||'').toLowerCase().trim();
   const base=rows.concat(manDet).filter(r=>{
     if(emb&&!(r.emb||'').toLowerCase().includes(emb))return false;
@@ -2329,13 +2356,14 @@ function paintPrevDet(){
   const pmTot=(k.est&&k.est['Pres. vinculado'])||0;
   const chip=(id,l)=>`<button class="cl-btn${window._prevFilt===id?' active':''}" onclick="prevFilt('${id}')">${l} (${cnt(id)})</button>`;
   const fx=v=>{const d=typeof _parseFe==='function'?_parseFe(v):null;return v?(d&&!isNaN(d)?d.toLocaleDateString('es-AR',{day:'2-digit',month:'2-digit',year:'2-digit'}):_h(v)):'—';};
-  const pagoCell=r=>{
-    if(!r.ent)return '<span style="color:var(--muted);font-size:11px">—</span>';
-    if(r.paid)return `<span class="tag-paid">✓ Pagado${r.pe&&r.pe.fecha_pago?' '+_h(r.pe.fecha_pago):''}</span>${r.pe?` <button class="btn-row btn-del" title="Deshacer pago" onclick="unmarkPaid('${r.pe.id}','${esc(r.pv)}')">↶</button>`:''}`;
-    if(r.pv==='—')return '<span style="color:var(--amber);font-size:11px;font-weight:600" title="Sin nº de preventa no se puede registrar el pago">Pendiente (sin nº PV)</span>';
-    return `<span style="color:var(--amber);font-size:11px;font-weight:600">Pendiente</span> <button class="btn-row btn-mark-paid" onclick="markPaid('${esc(r.pv)}','${esc(r.emb)}','${esc(r.cli)}','${esc(r.sis)}')">Marcar pagado</button>`;
+  const pagoCell=(r,i)=>{
+    const hasPv=!!r.pv&&r.pv!=='—';
+    if(r.paid)return `<span class="tag-paid">✓ Pagado${r.pe&&r.pe.fecha_pago?' '+_h(r.pe.fecha_pago):''}</span> <button class="btn-row" title="Editar fecha de entrega / pago" onclick="openEP(${i})">✎</button>${r.pe?` <button class="btn-row btn-del" title="Deshacer pago" onclick="unmarkPaid('${r.pe.id}','${esc(r.pv)}')">↶</button>`:''}`;
+    if(!hasPv)return r.ent?'<span style="color:var(--amber);font-size:11px;font-weight:600" title="Sin nº de preventa no se puede registrar el pago">Pendiente (sin nº PV)</span>':'<span style="color:var(--muted);font-size:11px">—</span>';
+    if(!r.ent)return `<button class="btn-row btn-mark-paid" title="Cargar a mano la fecha de entrega y/o de pago" onclick="openEP(${i})">Registrar pago</button>`;
+    return `<span style="color:var(--amber);font-size:11px;font-weight:600">Pendiente</span> <button class="btn-row btn-mark-paid" onclick="openEP(${i})">Marcar pagado</button>`;
   };
-  const estCell=r=>`${r.ent?`<span class="sale-dot">Entregada${r.fe?' '+fx(r.fe):''}</span>`:'<span style="color:var(--amber);font-size:11px;font-weight:600">Sin entrega a&uacute;n</span>'}${r.manual?` <span class="tag-manual">Manual</span>${r.manId?` <button class="btn-row btn-del" title="Quitar vinculaci&oacute;n manual" onclick="deleteManual('${r.manId}')">✕</button>`:''}`:''}`;
+  const estCell=(r,i)=>`${r.ent?`<span class="sale-dot">Entregada${r.fe?' '+fx(r.fe):''}</span>`:'<span style="color:var(--amber);font-size:11px;font-weight:600">Sin entrega a&uacute;n</span>'}${(!r.ent&&r.pv&&r.pv!=='—')?` <button class="btn-row btn-mark-paid" title="Cargar la fecha de entrega a mano" onclick="openEP(${i})">+ Entrega</button>`:''}${r.manual?` <span class="tag-manual">Manual</span>${r.pv&&r.pv!=='—'?` <button class="btn-row" title="Editar fecha de entrega / pago" onclick="openEP(${i})">✎</button>`:''}${r.manId?` <button class="btn-row btn-del" title="Quitar entrega manual" onclick="deleteManual('${r.manId}')">✕</button>`:''}`:''}`;
   const ctlCell=r=>{const c=r.ctl;if(c.lvl==='none')return '<span style="color:var(--muted);font-size:11px" title="Subí el reporte de Preventas vinculadas y Procesar para controlar">\u2014</span>';
     const col={ok:'var(--green)',warn:'var(--amber)',bad:'#f87171',man:'var(--muted)'}[c.lvl];const ic={ok:'\u2713',warn:'\u26A0',bad:'\u2717',man:'\u270E'}[c.lvl];
     const det=c.b?`Comprador: ${c.b.n}${c.b.d?' \u00B7 DNI '+c.b.d:''}${c.b.c?' \u00B7 c\u00F3nyuge '+c.b.c:''}${r.dniRef?' | Referido DNI '+r.dniRef:''}`:'';
@@ -2364,7 +2392,7 @@ function paintPrevDet(){
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px"><span style="font-size:11px;color:var(--muted);align-self:center">Origen:</span>${chip('num','Con n&ordm; de preventa')}${chip('sin','Sin n&ordm; (solo sistema/fecha)')}${chip('cruce','Recuperadas por el cruce')}${chip('man','A mano')}</div>
     ${window._prevFilt==='trf'?`<div class="fn-s" style="margin:0 0 8px"><b style="color:var(--lime)">${cnt('trf')} transferencias:</b> la comisi&oacute;n se divide entre el closer original y el actual.</div>`:''}
     <div style="overflow:auto;max-height:620px"><table class="mt" id="tPrevDet"><tr><th>#</th><th>N&ordm; tr&aacute;mite</th><th>Cliente (referido)</th><th>Embajador</th><th>N&ordm; preventa</th><th>Sistema</th><th>Closer original</th><th>Closer actual</th>${vk?'<th>Vendedor preventa</th>':''}<th>Especialidad</th><th>Fecha consulta</th><th>Fecha preventa</th><th>Control del v&iacute;nculo</th><th>Estado</th><th class="r">Pago</th></tr>`+
-    (shown.length?shown.map((r,i)=>`<tr><td class="r" style="color:var(--muted)">${i+1}</td><td style="font-weight:700;white-space:nowrap">${r.nro?_h(r.nro):'&mdash;'}</td><td class="name">${_h(r.cli)}</td><td>${_h(r.emb)}</td><td style="${r.pv==='—'?'color:var(--amber)':'font-weight:700'}">${_h(r.pv)}</td><td>${_h(r.sis)}</td><td class="name">${_h(r.co)}</td><td class="name">${_h(r.vend)}${r.trf?' <span class="tag-manual" title="Transferido: dividir comisión">Transferido</span>':''}</td>${vk?`<td class="name">${_h(r.vendPV)}</td>`:''}<td>${_h(r.esp)}</td><td>${_h((r.fc||'').split(' ')[0]||'—')}</td><td style="font-weight:700">${_h(r.fp||'—')}</td><td>${ctlCell(r)}</td><td>${estCell(r)}</td><td class="r">${pagoCell(r)}</td></tr>`).join(''):`<tr><td colspan="${vk?15:14}" style="color:var(--muted);padding:12px 10px">Sin resultados.</td></tr>`)+
+    (shown.length?shown.map((r,i)=>`<tr><td class="r" style="color:var(--muted)">${i+1}</td><td style="font-weight:700;white-space:nowrap">${r.nro?_h(r.nro):'&mdash;'}</td><td class="name">${_h(r.cli)}</td><td>${_h(r.emb)}</td><td style="${r.pv==='—'?'color:var(--amber)':'font-weight:700'}">${_h(r.pv)}</td><td>${_h(r.sis)}</td><td class="name">${_h(r.co)}</td><td class="name">${_h(r.vend)}${r.trf?' <span class="tag-manual" title="Transferido: dividir comisión">Transferido</span>':''}</td>${vk?`<td class="name">${_h(r.vendPV)}</td>`:''}<td>${_h(r.esp)}</td><td>${_h((r.fc||'').split(' ')[0]||'—')}</td><td style="font-weight:700">${_h(r.fp||'—')}</td><td>${ctlCell(r)}</td><td>${estCell(r,i)}</td><td class="r">${pagoCell(r,i)}</td></tr>`).join(''):`<tr><td colspan="${vk?15:14}" style="color:var(--muted);padding:12px 10px">Sin resultados.</td></tr>`)+
     `</table></div></div>`:'')+`</div>`;
   if(hadFocus){const i=document.getElementById('prevQ');if(i){i.focus();const l=i.value.length;try{i.setSelectionRange(l,l);}catch(e){}}}
 }
@@ -2991,6 +3019,44 @@ async function markPaid(preventa,embajador,referido,sistema){
   if(error){alert('Error: '+error.message);return;}
   _pagos.push(data);refreshAfterChange();
 }
+/* ════ REGISTRAR ENTREGA / PAGO A MANO DESDE LA TABLA ════ */
+const _isoOf=v=>{const d=v?_parseFe(v):null;return d&&!isNaN(d)?`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`:'';};
+function openEP(i){
+  const r=(window._prevShown||[])[i];if(!r)return;
+  window._ep={r};
+  document.getElementById('epInfo').innerHTML=`<b>${_h(r.cli)}</b> &middot; preventa <b>${_h(r.pv)}</b>${r.sis&&r.sis!=='—'?' &middot; '+_h(r.sis):''}<br>Embajador: ${_h(r.emb)}`;
+  const fe=document.getElementById('epFe'),fromRep=!!r.ent&&!r.manual;
+  fe.value=_isoOf(r.fe);fe.disabled=fromRep;
+  document.getElementById('epFeNote').textContent=fromRep?'La fecha de entrega viene del reporte del CRM.':'';
+  document.getElementById('epFp').value=r.pe?_isoOf(r.pe.fecha_pago):'';
+  document.getElementById('epSave').disabled=false;
+  document.getElementById('modalEP').classList.add('open');document.body.style.overflow='hidden';
+}
+function closeEP(){document.getElementById('modalEP').classList.remove('open');document.body.style.overflow='';window._ep=null;}
+async function savePago(preventa,embajador,referido,sistema,fecha_pago){
+  const ex=_pagos.find(p=>p.preventa===preventa);
+  if(ex){const {data,error}=await _sb.from('emb_pagos').update({fecha_pago}).eq('id',ex.id).select().single();if(error)return error;Object.assign(ex,data||{fecha_pago});return null;}
+  const {data,error}=await _sb.from('emb_pagos').insert({preventa,embajador,referido,sistema,fecha_pago}).select().single();
+  if(error)return error;_pagos.push(data);return null;
+}
+async function saveEP(){
+  const r=window._ep&&window._ep.r;if(!r)return;
+  if(!_sbOk){alert('Configurá las tablas primero.');return;}
+  const fe=document.getElementById('epFe').value,fp=document.getElementById('epFp').value;
+  if(!fe&&!fp){alert('Completá al menos una fecha.');return;}
+  if(fp&&!fe&&!r.ent){alert('Para registrar el pago hay que indicar también la fecha de entrega.');return;}
+  if(fp&&(!r.pv||r.pv==='—')){alert('Sin nº de preventa no se puede registrar el pago.');return;}
+  const btn=document.getElementById('epSave');btn.disabled=true;
+  try{
+    if(fe&&!(r.ent&&!r.manual)){      // la entrega solo se carga a mano si el reporte no la trae
+      const sis=r.sis&&r.sis!=='—'?r.sis:null;
+      if(r.manId){const {data,error}=await _sb.from('emb_manuales').update({fecha_entrega:fe}).eq('id',r.manId).select().single();if(error)throw error;const ix=_manuales.findIndex(x=>x.id===r.manId);if(ix>=0)_manuales[ix]=Object.assign({},_manuales[ix],data||{fecha_entrega:fe});}
+      else{const {data,error}=await _sb.from('emb_manuales').insert({embajador:r.emb,tipo:r.tipo||'Empleado',referido:r.cli,preventa:r.pv!=='—'?r.pv:null,sistema:sis,fecha_entrega:fe,motivo:'Entrega registrada desde el tablero',notas:null,activo:true}).select().single();if(error)throw error;_manuales.push(data);}
+    }
+    if(fp){const err=await savePago(r.pv,r.emb,r.cli,r.sis&&r.sis!=='—'?r.sis:'',fp);if(err)throw err;}
+  }catch(e){alert('Error: '+(e&&e.message||e));btn.disabled=false;return;}
+  closeEP();refreshAfterChange();
+}
 async function unmarkPaid(id,preventa){
   if(!_sbOk)return;
   if(!confirm(`¿Deshacer el pago de la preventa ${preventa}?`))return;
@@ -3013,6 +3079,7 @@ function editManual(id){
   f.preventa.value=m.preventa||'';f.sistema.value=m.sistema||'';
   const d=_parseFe(m.fecha_entrega);f.fecha_entrega.value=d?`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`:'';
   f.motivo.value=m.motivo||'';f.notas.value=m.notas||'';
+  {const pg=_pagos.find(p=>p.preventa===(m.preventa||'\u0000'));f.fecha_pago.value=pg?_isoOf(pg.fecha_pago):'';}
   _editManId=id;setManUI(true);
 }
 function openModal(pre){
@@ -3050,12 +3117,14 @@ async function submitManual(e){
     preventa:form.preventa.value.trim()||null,sistema:form.sistema.value||null,
     fecha_entrega:form.fecha_entrega.value||null,motivo:form.motivo.value.trim(),
     notas:form.notas.value.trim()||null,activo:true};
-  const editing=_editManId;
+  const editing=_editManId,fpago=form.fecha_pago?form.fecha_pago.value:'';
+  if(fpago&&!(entry.preventa&&entry.fecha_entrega)){alert('Para registrar el pago hacen falta el nº de preventa y la fecha de entrega.');btn.disabled=false;setManUI(!!editing);return;}
   const {data,error}=editing
     ?await _sb.from('emb_manuales').update(entry).eq('id',editing).select().single()
     :await _sb.from('emb_manuales').insert(entry).select().single();
   if(error){alert('Error: '+error.message);btn.disabled=false;setManUI(!!editing);return;}
   if(editing){const ix=_manuales.findIndex(x=>x.id===editing);if(ix>=0)_manuales[ix]=data;}else _manuales.push(data);
+  if(fpago){const err=await savePago(entry.preventa,entry.embajador,entry.referido,entry.sistema||'',fpago);if(err)alert('La vinculación se guardó, pero el pago no: '+err.message);}
   closeModal();form.reset();
   btn.disabled=false;setManUI(false);
   refreshAfterChange();
