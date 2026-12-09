@@ -1129,7 +1129,10 @@ function applyFilter(raw){
 
 /* ════ CLEAN ════ */
 function cleanRef(rows){return rows.filter(r=>{const n=`${(r['NOMBRE']||'').trim()} ${(r['APELLIDO']||'').trim()}`;return !TEST.has(n)&&!EXCL.has(+r['ID']);}).map(r=>{const emb=(r['EMBAJADOR']||'').trim();const tipo=OV.has(emb)?'Empleado':(r['TIPO EMBAJADOR']?.trim()==='Cliente'?'Externo':(r['TIPO EMBAJADOR']?.trim()||'Empleado'));return {...r,_e:emb,_t:tipo,_op:OP_MAP[r['TIPO OPERACION']?.trim()]||r['TIPO OPERACION']?.trim()||'Sin definir',_tm:(r['PERFIL CRM']||'Sin asignar').trim()||'Sin asignar'};});}
-function cleanPV(rows){const _seen=new Set();return rows.filter(r=>{const n=`${(r['NOMBRE']||'').trim()} ${(r['APELLIDO']||'').trim()}`;if(TEST.has(n)||DUP.has(+r['ID']))return false;const _id=+r['ID'];if(_seen.has(_id))return false;_seen.add(_id);return true;}).map(r=>{const pv=(r['PREVENTA']||'').trim(),sis=(r['SISTEMA']||'').trim(),fe=(r['FECHA ENTREGA']||'').trim();return {...r,_v:!!(pv||sis||fe),_fe:fe,_sis:sis,_pv:pv,_e:(r['EMBAJADOR']||'').trim()};});}
+function cleanPV(rows){const _seen=new Set();
+  // Un referido puede venir repetido (una fila por preventa). Se conserva la fila que TIENE fecha de entrega; si ninguna la tiene, la primera. (Antes se quedaba siempre con la primera y, si el reporte cambiaba el orden, se perdía la entrega.)
+  const _best={};rows.forEach(r=>{const id=+r['ID'],c=_best[id];if(!c||(!String(c['FECHA ENTREGA']||'').trim()&&String(r['FECHA ENTREGA']||'').trim()))_best[id]=r;});
+  return rows.filter(r=>{const n=`${(r['NOMBRE']||'').trim()} ${(r['APELLIDO']||'').trim()}`;if(TEST.has(n)||DUP.has(+r['ID']))return false;const _id=+r['ID'];if(_seen.has(_id)||_best[_id]!==r)return false;_seen.add(_id);return true;}).map(r=>{const pv=(r['PREVENTA']||'').trim(),sis=(r['SISTEMA']||'').trim(),fe=(r['FECHA ENTREGA']||'').trim();return {...r,_v:!!(pv||sis||fe),_fe:fe,_sis:sis,_pv:pv,_e:(r['EMBAJADOR']||'').trim()};});}
 
 /* ════ CALC KPIs ════ */
 function calcKPIs(ref,pv,reg){
