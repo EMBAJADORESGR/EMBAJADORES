@@ -72,6 +72,8 @@ table.t .in{width:100%;padding:6px 8px;font-size:12px;}
     <div class="fld">
       <select class="in" id="fCamp" onchange="drawList()"></select>
       <select class="in" id="fCat" onchange="drawList()"></select>
+      <select class="in" id="fMar" onchange="drawList()"></select>
+      <button class="btn" onclick="fillMarcas()" title="Completa la marca de las piezas que no la tienen, según el nombre (KIARA → Chevrolet, CIARA → Renault, PEARA → Fiat, o el modelo)">Completar marcas vacías</button>
       <input class="in" id="fQ" placeholder="Buscar…" oninput="drawList()" style="width:200px">
       <span class="msg" id="listCnt" style="margin:0 0 0 auto"></span>
     </div>
@@ -86,7 +88,7 @@ table.t .in{width:100%;padding:6px 8px;font-size:12px;}
       <button class="btn" onclick="bulkVis(true)">Mostrar</button>
       <button class="btn red" onclick="bulkDel()">Eliminar</button>
     </div>
-    <datalist id="marcaList"><option>Chevrolet</option><option>Renault</option><option>DFSK</option></datalist>
+    <datalist id="marcaList"><option>Chevrolet</option><option>Renault</option><option>Fiat</option><option>DFSK</option></datalist>
     <datalist id="catList"><option>0KM</option><option>Plan de ahorro</option><option>Cupos</option><option>Adjudicación</option><option>Usados</option><option>Marcas</option><option>Otros</option></datalist>
     <div class="sc"><table class="t" id="tList"></table></div>
   </div>
@@ -126,7 +128,8 @@ function cp(id,txt){const el=document.getElementById(id);navigator.clipboard.wri
 
 /* ── nombre de archivo → campos ── */
 const MARCAS={DFSK:['dfsk','c35','c31','k01'],Chevrolet:['captiva','onix','montana','silverado','s10','sonic','spark','tracker','trailblazer','equinox','cruze','joy','groove','spin'],Renault:['kwid','kardian','kangoo','kango','master','boreal','niagara','duster','sandero','stepway','oroch','logan','koleos','arkana','clio']};
-function marcaDe(s){const l=String(s).toLowerCase();for(const [m,ks] of Object.entries(MARCAS))if(ks.some(k=>l.includes(k)))return m;return '';}
+const SALON={Chevrolet:['kiara'],Renault:['ciara'],Fiat:['peara']};   // si el logo/nombre dice KIARA → Chevrolet, CIARA → Renault, PEARA → Fiat (tiene prioridad sobre el modelo)
+function marcaDe(s){const l=String(s).toLowerCase();for(const [m,ks] of Object.entries(SALON))if(ks.some(k=>l.includes(k)))return m;for(const [m,ks] of Object.entries(MARCAS))if(ks.some(k=>l.includes(k)))return m;return '';}
 function parseName(fn){
   const base=fn.replace(/\.[^.]+$/,'');const low=base.toLowerCase();
   let camp=null;const m=base.match(/^(\d{1,2})[-_ ]/);
@@ -195,11 +198,12 @@ async function loadList(){
   const cu=k=>[...new Set(LIST.map(r=>r[k]||'Otros'))];
   const c0=document.getElementById('fCamp').value,k0=document.getElementById('fCat').value;
   document.getElementById('fCamp').innerHTML=opt(cu('campana'),'Todas las campañas');document.getElementById('fCat').innerHTML=opt(cu('categoria'),'Todas las categorías');
+  const m0=document.getElementById('fMar').value;document.getElementById('fMar').innerHTML=opt([...new Set(LIST.map(r=>r.marca||'Sin marca'))].sort(),'Todas las marcas');document.getElementById('fMar').value=m0;
   document.getElementById('fCamp').value=c0;document.getElementById('fCat').value=k0;
   drawList();
 }
-function filtered(){const c=document.getElementById('fCamp').value,k=document.getElementById('fCat').value,q=document.getElementById('fQ').value.toLowerCase().trim();
-  return LIST.filter(r=>(!c||(r.campana||'Otros')===c)&&(!k||(r.categoria||'Otros')===k)&&(!q||[r.titulo,r.categoria,r.campana].join(' ').toLowerCase().includes(q)));}
+function filtered(){const c=document.getElementById('fCamp').value,k=document.getElementById('fCat').value,mm=document.getElementById('fMar').value,q=document.getElementById('fQ').value.toLowerCase().trim();
+  return LIST.filter(r=>(!c||(r.campana||'Otros')===c)&&(!k||(r.categoria||'Otros')===k)&&(!mm||(r.marca||'Sin marca')===mm)&&(!q||[r.titulo,r.marca,r.categoria,r.campana].join(' ').toLowerCase().includes(q)));}
 function drawList(){
   const rows=filtered();
   document.getElementById('listCnt').textContent=`${rows.length} de ${LIST.length} piezas · ${LIST.filter(r=>r.visible).length} visibles`;
@@ -214,6 +218,14 @@ function drawList(){
    <td><input type="checkbox" ${r.visible?'checked':''} onchange="upd('${r.id}','visible',this.checked)"></td>
    <td><button class="btn red" onclick="del('${r.id}')">Eliminar</button></td></tr>`).join('');
   bulkUI();
+}
+async function fillMarcas(){
+  const nm=r=>String(r.path||'').split('/').pop().replace(/^[^-]*-/,'');
+  const cand=LIST.map(r=>({r,m:marcaDe((r.titulo||'')+' '+nm(r))})).filter(x=>!x.r.marca&&x.m);
+  if(!cand.length)return alert('No hay piezas sin marca que se puedan completar por el nombre.');
+  if(!confirm('Se va a completar la marca de '+cand.length+' piezas que no la tienen. ¿Seguimos?'))return;
+  for(const m of [...new Set(cand.map(x=>x.m))]){const ids=cand.filter(x=>x.m===m).map(x=>x.r.id);const {error}=await _sb.from('emb_material').update({marca:m}).in('id',ids);if(error)return alert(error.message);ids.forEach(i=>{LIST.find(r=>r.id===i).marca=m;});}
+  loadList();
 }
 function sel(id,on){on?SEL.add(id):SEL.delete(id);bulkUI();}
 function selAll(on){filtered().forEach(r=>on?SEL.add(r.id):SEL.delete(r.id));drawList();}
