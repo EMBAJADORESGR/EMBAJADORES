@@ -659,6 +659,30 @@ CREATE POLICY "auth_all" ON emb_tramites FOR ALL TO authenticated USING (true) W
     <!-- NOVEDADES DEL DÍA -->
     <div data-v="dash" id="novedades"></div>
     <!-- KPIs -->
+    <!-- CONSULTAS INGRESADAS (filtro propio por fecha) -->
+    <div data-v="dash" class="cbox" id="cons-box" style="margin-bottom:12px;border-top:3px solid var(--lime)">
+      <div class="cbox-header"><div class="cbox-title">CONSULTAS INGRESADAS &mdash; REFERIDOS POR FECHA DE CONSULTA</div></div>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:6px 0 14px">
+        <div class="cl-ctrl" id="consPer" style="margin:0"></div>
+        <span id="consCustom" style="display:none;align-items:center;gap:6px;font-size:10px;color:var(--muted)">
+          desde <input type="date" class="date-input" id="consFrom" onchange="paintConsultas()">
+          hasta <input type="date" class="date-input" id="consTo" onchange="paintConsultas()">
+        </span>
+        <span id="consRango" style="font-size:11px;color:var(--muted);margin-left:auto"></span>
+      </div>
+      <div style="display:grid;grid-template-columns:minmax(220px,1.1fr) 2fr;gap:18px;align-items:stretch" class="cons-grid">
+        <div style="background:rgba(214,255,82,.07);border:1px solid var(--border);padding:18px 20px;display:flex;flex-direction:column;justify-content:center">
+          <div style="font-size:11px;font-weight:700;letter-spacing:.08em;color:var(--muted)">CONSULTAS INGRESADAS</div>
+          <div id="consN" style="font-size:72px;line-height:1;font-weight:700;color:var(--lime);margin:6px 0">&mdash;</div>
+          <div id="consS" style="font-size:12px;color:var(--cream);line-height:1.6"></div>
+          <div id="consD" style="font-size:12px;margin-top:6px"></div>
+        </div>
+        <div class="ch" style="min-height:170px"><canvas id="cConsDia"></canvas></div>
+      </div>
+      <details style="margin-top:12px"><summary style="cursor:pointer;font-size:12px;color:var(--muted)">Ver el detalle de las consultas del per&iacute;odo</summary>
+        <div style="overflow:auto;max-height:420px;margin-top:8px"><table class="mt" id="tCons"></table></div>
+      </details>
+    </div>
     <div data-v="dash" class="tot-box">
       <div class="tot-main"><div class="big-l">TOTAL DE EMBAJADORES</div><div class="big-v lime" id="bkTot">&mdash;</div><div class="big-s" id="bkTotS">registrados en el programa</div></div>
       <div class="tot-side"><div class="big-l">NUESTROS</div><div class="big-v2" id="bkEmp">&mdash;</div><div class="big-s">empleados del grupo</div></div>
@@ -2224,7 +2248,7 @@ function renderDash(k){
   $('kRef').textContent=n(k.totalPV||k.total);
   $('kRefS').textContent=`${n(k.totalPV)-n(k.sinVinc)} con prev · ${n(k.sinVinc)} sin prev (referidos)`;
   renderEstadosPanel(k.est||{}, k.estDet||{}, n(k.totalPV||k.total));
-  window._lastK=k;paintTotal(k);paintCom();paintPuesto(k);
+  window._lastK=k;paintTotal(k);paintCom();paintConsultas();paintPuesto(k);
   $('kEnt').textContent=n(k.totalEnt);
   $('kEntS').textContent=`${n(k.entSis)} del reporte + ${n(k.totalEnt)-n(k.entSis)} manuales`;
   $('kPag').textContent=n(k.pagados);
@@ -2822,6 +2846,49 @@ function paintPuesto(k){
   document.getElementById('puMiss').innerHTML=missing.length?`<details class="fn-rev"><summary>${missing.length} sin puesto identificado &mdash; revisar (no est&aacute;n en el Excel de puestos ni en el padr&oacute;n, o el nombre no coincide)</summary><table class="mt"><tr><th>Nombre</th><th class="r">Referidos</th><th class="r">Entregas</th></tr>${missing.map(m=>`<tr><td class="name">${_h(m[0])}</td><td class="r">${m[1]}</td><td class="r">${m[2]}</td></tr>`).join('')}</table></details>`:'';
 }
 
+
+
+/* ════ CONSULTAS INGRESADAS — número grande + filtro de fechas propio ════ */
+let _consPer='today';
+function setConsPer(v){_consPer=v;paintConsultas();}
+function consRange(){
+  const now=new Date(),y=now.getFullYear(),m=now.getMonth(),d=now.getDate(),D=n=>new Date(y,m,d+n);
+  if(_consPer==='today')return [D(0),D(1)];
+  if(_consPer==='yesterday')return [D(-1),D(0)];
+  if(_consPer==='7')return [D(-6),D(1)];
+  if(_consPer==='week')return [mondayOf(now),D(1)];
+  if(_consPer==='month')return [new Date(y,m,1),D(1)];
+  if(_consPer==='all')return [new Date(2000,0,1),D(1)];
+  const f=document.getElementById('consFrom').value,t=document.getElementById('consTo').value;
+  const fd=f?_parseFe(f):new Date(2000,0,1),td=t?_parseFe(t):D(0);td.setDate(td.getDate()+1);return [fd,td];
+}
+function paintConsultas(){
+  const box=document.getElementById('cons-box'),raw=window._rawKPI;if(!box||!raw)return;
+  const $=id=>document.getElementById(id);
+  $('consPer').innerHTML=[['today','Hoy'],['yesterday','Ayer'],['7','\u00DAltimos 7 d\u00EDas'],['week','Esta semana'],['month','Este mes'],['all','Todo'],['custom','Personalizado']].map(([v,l])=>`<button class="cl-btn${_consPer===v?' active':''}" onclick="setConsPer('${v}')">${l}</button>`).join('');
+  $('consCustom').style.display=_consPer==='custom'?'inline-flex':'none';
+  const tmap={};(raw._ref||[]).forEach(r=>{if(r._e)tmap[r._e]=r._t;});
+  const base=((raw._pv&&raw._pv.length)?raw._pv:(raw._ref||[])).filter(r=>!(typeof isM1==='function'&&isM1(r)));
+  const [a,b]=consRange();
+  const inR=(r,x,y)=>{const d=parseDate(r['FECHA CONSULTA']);return d&&!isNaN(d)&&d>=x&&d<y;};
+  const rows=base.filter(r=>inR(r,a,b));
+  const len=b-a,pa=new Date(a.getTime()-len),prev=_consPer==='all'?null:base.filter(r=>inR(r,pa,a)).length;
+  const ext=rows.filter(r=>(r._t||tmap[r._e]||'Empleado')==='Externo').length,emp=rows.length-ext;
+  const conPv=rows.filter(r=>r._v||r._pv).length;
+  const last=new Date(b.getTime()-864e5),fs=x=>x.toLocaleDateString('es-AR',{day:'2-digit',month:'2-digit',year:'numeric'});
+  $('consRango').textContent=(a.getTime()===last.getTime()||(b-a)<=864e5)?fs(a):`${fs(a)} \u2192 ${fs(last)}`;
+  $('consN').textContent=rows.length;
+  $('consS').innerHTML=`<b>${emp}</b> de empleados \u00B7 <b>${ext}</b> de externos<br><b>${conPv}</b> ya con preventa`;
+  $('consD').innerHTML=prev==null?'':(()=>{const df=rows.length-prev,c=df>0?'var(--green)':df<0?'#f87171':'var(--muted)';return `<span style="color:${c};font-weight:700">${df>0?'+':''}${df}</span> <span style="color:var(--muted)">vs. per\u00EDodo anterior de igual duraci\u00F3n (${prev})</span>`;})();
+  // por día
+  const days=Math.min(Math.round((b-a)/864e5),92),cnt={},lab=[],dat=[];
+  rows.forEach(r=>{const d=parseDate(r['FECHA CONSULTA']);const k=d.getFullYear()+'-'+d.getMonth()+'-'+d.getDate();cnt[k]=(cnt[k]||0)+1;});
+  const from0=days<Math.round((b-a)/864e5)?new Date(b.getTime()-days*864e5):a;
+  for(let i=0;i<days;i++){const d=new Date(from0.getFullYear(),from0.getMonth(),from0.getDate()+i);lab.push(String(d.getDate()).padStart(2,'0')+'/'+String(d.getMonth()+1).padStart(2,'0'));dat.push(cnt[d.getFullYear()+'-'+d.getMonth()+'-'+d.getDate()]||0);}
+  try{barC('cConsDia',lab,dat,'Consultas',C.lime,false);}catch(e){}
+  const srt=rows.slice().sort((x,y)=>(parseDate(y['FECHA CONSULTA'])||0)-(parseDate(x['FECHA CONSULTA'])||0)||String(y['FECHA CONSULTA']).localeCompare(String(x['FECHA CONSULTA'])));
+  $('tCons').innerHTML=srt.length?`<tr><th>Fecha consulta</th><th>Referido</th><th>Embajador</th><th>Tipo</th><th>Operaci\u00F3n</th><th>Closer actual</th><th>Estado</th><th>Preventa</th></tr>`+srt.slice(0,500).map(r=>`<tr><td>${_h(r['FECHA CONSULTA']||'')}</td><td class="name">${_h(((r['NOMBRE']||'')+' '+(r['APELLIDO']||'')).trim()||'\u2014')}</td><td>${_h(r._e||'\u2014')}</td><td>${_h(r._t||tmap[r._e]||'')}</td><td>${_h(r._op||r['TIPO OPERACION']||'')}</td><td>${_h((r._ca||r['CLOSER']||'').trim()||'\u2014')}</td><td>${_h((r['Estado']||'').trim()||'\u2014')}</td><td>${r._pv?_h(r._pv):'<span style="color:var(--muted)">\u2014</span>'}</td></tr>`).join(''):'<tr><td colspan="8" style="color:var(--muted);padding:14px">Sin consultas en este per\u00EDodo.</td></tr>';
+}
 
 /* ════ EMBAJADORES COMERCIALES — REFERIDOS Y A QUIÉN LLEGARON ════ */
 let _comPer='today',_comPu='all',_comOnly=true;
