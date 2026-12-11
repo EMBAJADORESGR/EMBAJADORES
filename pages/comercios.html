@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Comercios adheridos — Grupo Randazzo Embajadores</title>
+<link rel="stylesheet" href="../assets/common.css">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&display=swap" rel="stylesheet">
+<style>
+/* Variables propias (mismas que programa.html) para que la página se vea igual aunque common.css cambie */
+@font-face{font-family:'DIN Next LT Pro';font-weight:400;src:local('DIN Next LT Pro'),local('DINNextLTPro-Regular'),url('../assets/fonts/DINNextLTPro-Regular.woff2') format('woff2');}
+@font-face{font-family:'DIN Next LT Pro';font-weight:500;src:local('DIN Next LT Pro Medium'),local('DINNextLTPro-Medium'),url('../assets/fonts/DINNextLTPro-Medium.woff2') format('woff2');}
+@font-face{font-family:'DIN Next LT Pro';font-weight:700;src:local('DIN Next LT Pro Bold'),local('DINNextLTPro-Bold'),url('../assets/fonts/DINNextLTPro-Bold.woff2') format('woff2');}
+:root{--ink:#1f2120;--ink1:#181a19;--ink2:#262827;--lime:#D6FF52;--l10:rgba(214,255,82,.10);--l20:rgba(214,255,82,.22);--cream:#fff;--muted:rgba(255,255,255,.58);--faint:rgba(255,255,255,.04);--border:rgba(255,255,255,.1);--ff:'DIN Next LT Pro','Barlow Condensed','Arial Narrow',Arial,sans-serif;--fc:'Barlow Condensed','Arial Narrow',Impact,sans-serif;}
+*{box-sizing:border-box;}
+html{scroll-behavior:smooth;}
+body{margin:0;background:var(--ink);color:var(--cream);font-family:'DIN Next LT Pro',Arial,sans-serif;line-height:1.5;-webkit-font-smoothing:antialiased;}
+a{color:inherit;}
+img{max-width:100%;}
+header.h-solo{position:sticky;top:0;z-index:50;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:8px clamp(20px,5vw,80px);background:rgba(31,33,32,.94);backdrop-filter:blur(8px);border-bottom:1px solid var(--border);}
+.h-logo img{height:40px;width:auto;display:block;}
+.h-nav{display:flex;gap:4px;flex-wrap:wrap;}
+.h-nav a{font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;text-decoration:none;color:var(--muted);padding:10px 12px;transition:color .2s,transform .2s;}
+.h-nav a:hover{color:var(--lime);transform:translateY(-1px);}
+.h-cta{background:var(--lime);color:#0b0b0a!important;border-radius:2px;}
+.h-cta:hover{color:#0b0b0a!important;opacity:.85;}
+@media(max-width:760px){.h-nav a:not(.h-cta){display:none;}}
+.wrap{max-width:1280px;margin:0 auto;padding:0 clamp(20px,5vw,80px);}
+section{padding:clamp(48px,7vw,96px) 0;border-bottom:1px solid var(--border);}
+.hazard{height:20px;background:repeating-linear-gradient(135deg,var(--lime) 0 16px,var(--ink) 16px 32px);}
+.kick{font-size:11px;font-weight:700;letter-spacing:.2em;text-transform:uppercase;color:var(--lime);margin-bottom:12px;}
+.h2{font-family:var(--fc);font-weight:800;text-transform:uppercase;font-size:clamp(36px,5vw,68px);line-height:.95;margin:0 0 14px;letter-spacing:-.005em;}
+.h2 span{color:var(--lime);}
+.lead{font-size:clamp(15px,1.4vw,18px);color:var(--muted);max-width:62ch;margin:0 0 36px;line-height:1.6;}
+.lead strong{color:#fff;}
+
+/* HERO */
+.hero{background:var(--ink);padding:0;border-bottom:1px solid var(--border);}
+.hero-in{display:grid;grid-template-columns:1.05fr 1fr;gap:clamp(24px,4vw,72px);align-items:center;max-width:1760px;margin:0 auto;padding:clamp(32px,4.5vw,72px) clamp(20px,5vw,80px);}
+.hero-t{font-family:var(--fc);font-weight:800;text-transform:uppercase;line-height:.86;font-size:clamp(52px,7.4vw,124px);margin:0;}
+.hero-t span{display:block;}
+.hero-t .t2{font-size:.4em;letter-spacing:.2em;line-height:1;margin-top:.3em;}
+.hero-tag{display:inline-block;background:var(--lime);color:#0b0b0a;font-family:var(--fc);font-weight:700;font-size:clamp(16px,1.9vw,26px);letter-spacing:.14em;text-transform:uppercase;padding:8px 18px;margin:clamp(16px,2vw,28px) 0;transition:transform .25s,letter-spacing .25s;}
+.hero-tag:hover{transform:translateX(6px);letter-spacing:.18em;}
+.hero-p{font-size:clamp(15px,1.3vw,18px);color:var(--muted);max-width:48ch;margin:0 0 26px;}
+.hero-stats{display:grid;grid-template-columns:1fr 1fr;gap:12px;max-width:560px;}
+.stat{background:var(--lime);color:#0b0b0a;padding:16px 20px;transition:transform .3s cubic-bezier(.3,1.4,.5,1);}
+.stat:hover{transform:scale(1.03) rotate(-.6deg);}
+.stat b{display:block;font-family:var(--fc);font-weight:800;font-size:clamp(34px,4vw,58px);line-height:1;}
+.stat span{display:block;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;margin-top:4px;}
+.stat.dk{background:var(--ink2);color:#fff;border:1px solid var(--lime);}
+.stat.dk b{color:var(--lime);}
+.hero-r img{width:100%;display:block;border:1px solid var(--border);}
+.hero-r .cap{font-size:11px;color:var(--muted);margin-top:8px;text-align:right;}
+@media(max-width:900px){.hero-in{grid-template-columns:1fr;}}
+
+/* PASOS / CARDS */
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;}
+.cards.c4{grid-template-columns:repeat(4,1fr);}
+.card{position:relative;overflow:hidden;isolation:isolate;background:var(--ink1);border:1px solid rgba(255,255,255,.1);padding:26px 22px 22px;display:flex;flex-direction:column;min-height:280px;transition:transform .35s cubic-bezier(.2,.8,.2,1),border-color .3s;}
+.card::before{content:'';position:absolute;inset:0;z-index:-1;background:var(--lime);transform:scaleY(0);transform-origin:bottom;transition:transform .45s cubic-bezier(.2,.8,.2,1);}
+.card:hover{transform:translateY(-8px);border-color:var(--lime);}
+.card:hover::before{transform:scaleY(1);}
+.card .n{width:54px;height:54px;background:var(--lime);color:#0b0b0a;display:flex;align-items:center;justify-content:center;font-family:var(--fc);font-weight:800;font-size:30px;margin-bottom:24px;transition:transform .35s cubic-bezier(.3,1.6,.5,1),background .3s,color .3s;}
+.card:hover .n{background:#0b0b0a;color:var(--lime);transform:rotate(-8deg) scale(1.1);}
+.card h3{font-family:var(--fc);font-weight:800;text-transform:uppercase;font-size:clamp(24px,2.2vw,32px);line-height:1;margin:0 0 10px;transition:color .3s;}
+.card p{font-size:14.5px;line-height:1.55;color:rgba(255,255,255,.66);margin:0;flex:1;transition:color .3s;}
+.card .tag{margin-top:18px;padding-top:12px;border-top:1px solid rgba(255,255,255,.14);font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--lime);transition:color .3s,border-color .3s;}
+.card:hover h3,.card:hover p,.card:hover .tag{color:#0b0b0a;}
+.card:hover .tag{border-color:rgba(11,11,10,.4);}
+@media(max-width:1000px){.cards,.cards.c4{grid-template-columns:1fr 1fr;}}
+@media(max-width:600px){.cards,.cards.c4{grid-template-columns:1fr;}.card{min-height:0;}}
+
+/* KIT */
+.kit-grid{display:grid;grid-template-columns:1.25fr 1fr;gap:clamp(20px,3vw,48px);align-items:center;}
+.kit-grid img{width:100%;display:block;border:1px solid var(--border);background:#111;}
+.kit-list{display:flex;flex-direction:column;gap:8px;}
+.kit-item{display:grid;grid-template-columns:46px 1fr;gap:14px;align-items:center;padding:14px 16px;background:var(--faint);border:1px solid var(--border);border-left:3px solid var(--lime);transition:background .25s,padding-left .25s;}
+.kit-item:hover{background:var(--l10);padding-left:22px;}
+.kit-item i{font-style:normal;width:46px;height:46px;background:var(--lime);color:#0b0b0a;display:flex;align-items:center;justify-content:center;font-family:var(--fc);font-weight:800;font-size:24px;}
+.kit-item b{display:block;font-family:var(--fc);font-weight:800;text-transform:uppercase;font-size:21px;line-height:1.05;}
+.kit-item span{font-size:13px;color:var(--muted);}
+.note{font-size:12px;color:var(--muted);margin-top:14px;font-style:italic;}
+@media(max-width:900px){.kit-grid{grid-template-columns:1fr;}}
+
+/* PREVISUALIZADOR */
+.pv-bar{display:flex;flex-wrap:wrap;gap:12px;align-items:end;background:var(--ink1);border:1px solid var(--border);border-top:3px solid var(--lime);padding:18px 20px;margin-bottom:22px;}
+.pv-bar label{display:block;font-size:10px;font-weight:700;letter-spacing:.14em;color:var(--muted);margin-bottom:6px;text-transform:uppercase;}
+.pv-bar input[type=text]{background:var(--ink);border:1px solid var(--border);color:#fff;padding:11px 14px;font:inherit;font-size:14px;min-width:240px;border-radius:2px;}
+.pv-bar input[type=text]:focus{outline:none;border-color:var(--lime);}
+.btn{display:inline-flex;align-items:center;gap:8px;padding:12px 22px;border:none;border-radius:2px;font:inherit;font-size:13px;font-weight:700;letter-spacing:.04em;cursor:pointer;background:var(--lime);color:#0b0b0a;text-decoration:none;transition:transform .2s,opacity .2s;}
+.btn:hover{transform:translateY(-3px);}
+.btn.ghost{background:var(--faint);color:#fff;border:1px solid var(--border);}
+.pv-hint{font-size:12px;color:var(--muted);margin-left:auto;max-width:34ch;}
+.tabs{display:flex;gap:2px;background:var(--faint);border:1px solid var(--border);border-radius:4px;padding:3px;width:fit-content;max-width:100%;overflow:auto;margin-bottom:22px;}
+.tab{font:inherit;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;padding:10px 22px;border:none;border-radius:2px;background:none;color:var(--muted);cursor:pointer;white-space:nowrap;transition:color .2s,background .2s;}
+.tab:hover{color:#fff;}
+.tab.on{background:var(--lime);color:#0b0b0a;}
+.panel{display:none;}
+.panel.on{display:block;animation:fade .45s ease;}
+@keyframes fade{from{opacity:0;transform:translateY(10px);}to{opacity:1;transform:none;}}
+.stage{background:radial-gradient(120% 120% at 50% 0%,#2c2f2d 0%,#161817 70%);border:1px solid var(--border);padding:clamp(18px,3vw,44px);display:grid;grid-template-columns:1.2fr 1fr;gap:clamp(20px,3vw,48px);align-items:center;}
+.stage .txt h3{font-family:var(--fc);font-weight:800;text-transform:uppercase;font-size:clamp(28px,3vw,44px);line-height:1;margin:0 0 10px;}
+.stage .txt h3 span{color:var(--lime);}
+.stage .txt p{color:var(--muted);font-size:15px;margin:0 0 12px;}
+.stage .txt ul{margin:0;padding:0;list-style:none;}
+.stage .txt li{padding:8px 0 8px 22px;position:relative;font-size:14px;color:rgba(255,255,255,.8);border-bottom:1px solid var(--border);}
+.stage .txt li::before{content:'';position:absolute;left:0;top:15px;width:10px;height:10px;background:var(--lime);}
+@media(max-width:900px){.stage{grid-template-columns:1fr;}}
+
+/* Cuadro mostrador */
+.poster{width:min(100%,330px);aspect-ratio:3/4.1;margin:0 auto;background:#181a19;border:1px solid rgba(255,255,255,.18);box-shadow:0 30px 60px rgba(0,0,0,.5);padding:20px 20px 18px;display:flex;flex-direction:column;align-items:center;text-align:center;position:relative;overflow:hidden;}
+.poster::before{content:'';position:absolute;left:0;right:0;top:0;height:8px;background:repeating-linear-gradient(135deg,var(--lime) 0 10px,#181a19 10px 20px);}
+.poster .lg{display:flex;align-items:center;justify-content:center;gap:14px;margin:10px 0 14px;width:100%;}
+.poster .lg img{height:34px;max-width:42%;object-fit:contain;}
+.poster .lg .x{color:var(--lime);font-family:var(--fc);font-weight:800;font-size:22px;}
+.poster .sm{font-size:9px;font-weight:700;letter-spacing:.16em;color:var(--lime);}
+.poster h4{font-family:var(--fc);font-weight:800;text-transform:uppercase;font-size:34px;line-height:.92;margin:8px 0 12px;}
+.poster .ben{background:var(--lime);color:#0b0b0a;font-family:var(--fc);font-weight:800;text-transform:uppercase;font-size:24px;line-height:1;padding:10px 14px;width:100%;}
+.poster .ben small{display:block;font-size:10px;letter-spacing:.14em;font-weight:700;margin-bottom:3px;}
+.poster .qr{width:112px;height:112px;background:#fff;padding:7px;margin:14px 0 8px;}
+.poster .qr svg{width:100%;height:100%;display:block;}
+.poster .go{font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;}
+/* Vidriera */
+.glass{position:relative;width:min(100%,460px);aspect-ratio:4/3;margin:0 auto;background:linear-gradient(160deg,rgba(214,255,82,.06),rgba(255,255,255,.02) 40%,rgba(255,255,255,.07)),#10211c;border:6px solid #2d302e;box-shadow:0 30px 60px rgba(0,0,0,.5);overflow:hidden;}
+.glass::before{content:'';position:absolute;inset:0;background:linear-gradient(115deg,transparent 30%,rgba(255,255,255,.1) 42%,transparent 52%);}
+.glass .floor{position:absolute;left:0;right:0;bottom:0;height:22%;background:#1a1c1b;border-top:2px solid #2d302e;}
+.stk{position:absolute;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;box-shadow:0 8px 18px rgba(0,0,0,.45);}
+.stk1{width:34%;aspect-ratio:1;left:10%;top:16%;background:var(--lime);color:#0b0b0a;transform:rotate(-6deg);}
+.stk2{width:30%;aspect-ratio:1;right:12%;top:26%;background:#0b0b0a;color:#fff;border:3px solid var(--lime);transform:rotate(5deg);}
+.stk b{font-family:var(--fc);font-weight:800;text-transform:uppercase;line-height:.92;font-size:clamp(11px,1.5vw,18px);padding:0 6%;}
+.stk small{font-size:clamp(7px,.9vw,10px);font-weight:700;letter-spacing:.1em;margin-top:4px;}
+.stk img{max-width:56%;max-height:26%;object-fit:contain;margin-top:6px;background:#fff;padding:3px 5px;border-radius:3px;}
+.stk2 img{background:#fff;}
+/* Pantalla de salón */
+.tv{width:min(100%,520px);margin:0 auto;}
+.tv .scr{aspect-ratio:16/9;background:#0b0b0a;border:8px solid #2d302e;box-shadow:0 30px 60px rgba(0,0,0,.5);display:grid;grid-template-columns:1fr 1fr;position:relative;overflow:hidden;}
+.tv .l{background:var(--lime);color:#0b0b0a;display:flex;flex-direction:column;justify-content:center;padding:6%;}
+.tv .l small{font-size:clamp(7px,1vw,11px);font-weight:700;letter-spacing:.16em;}
+.tv .l b{font-family:var(--fc);font-weight:800;text-transform:uppercase;font-size:clamp(16px,2.9vw,32px);line-height:.92;}
+.tv .r{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:6%;text-align:center;}
+.tv .r .lbx{background:#fff;border-radius:4px;padding:8px 12px;width:80%;height:34%;display:flex;align-items:center;justify-content:center;}
+.tv .r .lbx img{max-width:100%;max-height:100%;object-fit:contain;}
+.tv .r span{font-size:clamp(8px,1.1vw,12px);font-weight:700;letter-spacing:.12em;color:var(--lime);text-transform:uppercase;}
+.tv .stand{width:30%;height:14px;background:#2d302e;margin:0 auto;border-radius:0 0 8px 8px;}
+/* Celular GR+ */
+.phone{width:min(100%,290px);margin:0 auto;background:#0b0b0a;border:8px solid #2d302e;border-radius:38px;box-shadow:0 30px 60px rgba(0,0,0,.55);padding:16px 14px 18px;position:relative;}
+.phone::before{content:'';position:absolute;top:8px;left:50%;transform:translateX(-50%);width:70px;height:6px;border-radius:4px;background:#2d302e;}
+.ph-top{display:flex;align-items:center;justify-content:space-between;margin:14px 2px 12px;}
+.ph-top img{height:20px;}
+.ph-top b{font-family:var(--fc);font-weight:800;color:var(--lime);font-size:20px;}
+.ph-pts{background:var(--lime);color:#0b0b0a;padding:12px 14px;margin-bottom:12px;}
+.ph-pts small{display:block;font-size:9px;font-weight:700;letter-spacing:.14em;}
+.ph-pts b{font-family:var(--fc);font-weight:800;font-size:30px;line-height:1;}
+.ph-h{font-size:9px;font-weight:700;letter-spacing:.16em;color:var(--muted);margin:12px 2px 8px;}
+.ph-card{display:grid;grid-template-columns:46px 1fr;gap:10px;align-items:center;background:var(--ink2);border:1px solid var(--border);padding:10px;margin-bottom:8px;}
+.ph-card.hi{border-color:var(--lime);box-shadow:0 0 0 1px var(--l20),0 0 24px rgba(214,255,82,.18);animation:glow 2.4s ease-in-out infinite;}
+@keyframes glow{50%{box-shadow:0 0 0 1px var(--l20),0 0 34px rgba(214,255,82,.34);}}
+.ph-lg{width:46px;height:46px;background:#fff;border-radius:8px;display:flex;align-items:center;justify-content:center;padding:4px;}
+.ph-lg img{max-width:100%;max-height:100%;object-fit:contain;}
+.ph-lg.g{background:rgba(255,255,255,.1);}
+.ph-card b{display:block;font-size:12px;line-height:1.15;}
+.ph-card span{font-size:10px;color:var(--lime);font-weight:700;}
+.ph-card.dim{opacity:.4;}
+.ph-btn{background:var(--lime);color:#0b0b0a;text-align:center;font-size:11px;font-weight:700;letter-spacing:.08em;padding:11px;margin-top:10px;}
+.dm{background:#fff;color:#111;font-family:var(--fc);font-weight:800;font-size:13px;letter-spacing:.04em;text-align:center;line-height:1;}
+
+/* VIDEO */
+.vid{position:relative;background:#000;border:1px solid var(--border);border-top:3px solid var(--lime);aspect-ratio:16/9;max-width:980px;margin:0 auto;display:flex;align-items:center;justify-content:center;overflow:hidden;}
+.vid video,.vid iframe{width:100%;height:100%;border:0;display:block;background:#000;}
+.vid .empty{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;color:var(--muted);font-size:14px;}
+.vid.noVid .empty{display:flex;}
+.vid.noVid video{display:none;}
+.vid .empty b{font-family:var(--fc);font-weight:800;text-transform:uppercase;font-size:34px;color:var(--lime);display:block;margin-bottom:6px;}
+
+/* CTA */
+.cta{background:var(--lime);color:#0b0b0a;border:none;padding:clamp(40px,6vw,72px) 0;}
+.cta .h2{color:#0b0b0a;}
+.cta .h2 span{color:#fff;-webkit-text-stroke:0;background:#0b0b0a;padding:0 .15em;}
+.cta p{font-size:clamp(15px,1.5vw,19px);max-width:52ch;margin:0 0 24px;}
+.cta .btn{background:#0b0b0a;color:var(--lime);}
+.cta .btn.ghost{background:transparent;color:#0b0b0a;border:2px solid #0b0b0a;}
+.cta .row{display:flex;gap:12px;flex-wrap:wrap;}
+footer{padding:28px 0;font-size:12px;color:var(--muted);}
+footer .wrap{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center;}
+footer img{height:28px;}
+.rv{opacity:0;transform:translateY(26px);transition:opacity .6s ease,transform .6s cubic-bezier(.2,.8,.2,1);}
+.rv.in{opacity:1;transform:none;}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;}.rv{opacity:1;transform:none;}}
+</style>
+</head>
+<body>
+<header class="h-solo">
+  <a href="programa.html" class="h-logo"><img src="../logo.png" alt="Grupo Randazzo"></a>
+  <nav class="h-nav">
+    <a href="#ganan">Qué ganan</a><a href="#kit">Su kit</a><a href="#marca">Su marca</a><a href="#video">Cómo funciona</a>
+    <a href="#contacto" class="h-cta">Sumarme</a>
+  </nav>
+</header>
+
+<!-- HERO -->
+<section class="hero" id="inicio">
+  <div class="hero-in">
+    <div>
+      <h1 class="hero-t"><span>Comercios</span><span class="t2">adheridos</span></h1>
+      <div class="hero-tag">Una alianza entre empresas</div>
+      <p class="hero-p">Grupo Randazzo suma a un grupo selecto de comercios de La Plata a su Programa de Embajadores y a la billetera GR+. Acá pueden ver <strong style="color:#fff">todo lo que van a recibir</strong> y cómo se ve su marca en nuestras concesionarias y en la app.</p>
+      <div class="hero-stats">
+        <div class="stat"><b>$500.000</b><span>brutos por cada entrega</span></div>
+        <div class="stat dk"><b>20%</b><span>de reintegro a clientes GR+</span></div>
+      </div>
+    </div>
+    <div class="hero-r">
+      <img src="../assets/comercios/kit.png" alt="Kit de alianza comercial: cuadro con QR, tarjetas, stickers y folder">
+      <div class="cap">Boceto ilustrativo del kit de bienvenida</div>
+    </div>
+  </div>
+</section>
+<div class="hazard"></div>
+
+<!-- QUÉ GANAN -->
+<section id="ganan"><div class="wrap">
+  <div class="kick">01 · La alianza</div>
+  <h2 class="h2">Qué <span>ganan</span> como comercio aliado</h2>
+  <p class="lead">Una sola alianza con dos beneficios que se complementan: <strong>ingresos</strong> por cada auto que se entregue a través de su comercio y <strong>clientes nuevos</strong> que llegan desde la billetera GR+.</p>
+  <div class="cards rv">
+    <div class="card"><div class="n">1</div><h3>Embajadores</h3><p>$500.000 brutos por cada entrega de auto concretada a través del link o QR del comercio. En planes de ahorro, se abona al pagar la 3.ª cuota. Sin límite de referidos.</p><div class="tag">Ingresos por entregas</div></div>
+    <div class="card"><div class="n">2</div><h3>Billetera GR+</h3><p>Los clientes de GR+ que paguen con la billetera en su comercio reciben un 20% de reintegro (tope de $20.000), acreditado por el banco. Grupo Randazzo orienta a su base de clientes hacia los comercios adheridos.</p><div class="tag">Clientes nuevos</div></div>
+    <div class="card"><div class="n">3</div><h3>Empleados</h3><p>Opcional: un descuento de entre 20% y 30% para nuestra nómina de empleados en sus productos o servicios, para generarle tráfico a su local.</p><div class="tag">Tráfico adicional</div></div>
+  </div>
+</div></section>
+
+<!-- KIT -->
+<section id="kit"><div class="wrap">
+  <div class="kick">02 · Su kit de bienvenida</div>
+  <h2 class="h2">Lo que <span>van a recibir</span></h2>
+  <p class="lead">Un kit con formato de alianza comercial, sin costo, para que ambas marcas se vean juntas en su mostrador.</p>
+  <div class="kit-grid rv">
+    <div><img src="../assets/comercios/kit.png" alt="Piezas del kit"><div class="note">Boceto ilustrativo. El diseño final lleva el logo de cada comercio.</div></div>
+    <div class="kit-list">
+      <div class="kit-item"><i>1</i><div><b>Folder / caja de presentación</b><span>Con la propuesta, el acuerdo de adhesión y todo el material.</span></div></div>
+      <div class="kit-item"><i>2</i><div><b>Cuadro con QR</b><span>Ambos logos y el mensaje “[Comercio] es embajador de Grupo Randazzo”, para el mostrador.</span></div></div>
+      <div class="kit-item"><i>3</i><div><b>Tarjetas con QR</b><span>Para entregar en la caja, con el beneficio que defina el comercio.</span></div></div>
+      <div class="kit-item"><i>4</i><div><b>Stickers de vidriera</b><span>“Comercio embajador” y “Aceptamos GR+”.</span></div></div>
+    </div>
+  </div>
+</div></section>
+
+<!-- SU MARCA -->
+<section id="marca"><div class="wrap">
+  <div class="kick">03 · Su marca, en nuestro mundo</div>
+  <h2 class="h2">Así se <span>ve su logo</span></h2>
+  <p class="lead">Probalo con su marca: escriban el nombre y suban el logo, y las vistas se actualizan al instante. Los archivos no se envían a ningún lado: se ven solo en su pantalla.</p>
+
+  <div class="pv-bar">
+    <div><label for="cmName">Nombre del comercio</label><input type="text" id="cmName" placeholder="Ej.: Mi Comercio" maxlength="28" autocomplete="off"></div>
+    <div><label>Logo (PNG, JPG o SVG)</label><input type="file" id="cmLogo" accept="image/*" hidden><button class="btn" type="button" id="cmPick">Subir logo</button> <button class="btn ghost" type="button" id="cmReset">Restablecer</button></div>
+    <div class="pv-hint">Es una vista ilustrativa. El diseño final se ajusta a las medidas de cada pieza.</div>
+  </div>
+
+  <div class="tabs" role="tablist">
+    <button class="tab on" data-p="p1">En el mostrador</button>
+    <button class="tab" data-p="p2">En la vidriera</button>
+    <button class="tab" data-p="p3">En la pantalla del salón</button>
+    <button class="tab" data-p="p4">En la billetera GR+</button>
+  </div>
+
+  <div class="panel on" id="p1"><div class="stage">
+    <div class="poster">
+      <div class="lg"><img src="../logo.png" alt="Grupo Randazzo"><span class="x">×</span><img class="cmL" alt="Logo del comercio"></div>
+      <div class="sm">ALIANZA COMERCIAL</div>
+      <h4><span class="cmN">Su comercio</span><br>es embajador de Grupo Randazzo</h4>
+      <div class="ben"><small>COMPRÁ TU AUTO Y LLEVATE</small>[ BENEFICIO ]</div>
+      <div class="qr" data-qr></div>
+      <div class="go">Escaneá y un asesor te contacta</div>
+    </div>
+    <div class="txt"><h3>Cuadro de <span>mostrador</span></h3><p>Se ubica junto a la caja. Muestra ambas marcas y el beneficio que el propio comercio define para sus clientes.</p><ul><li>Cada comercio tiene su QR personal: así sabemos que la consulta llegó por ustedes.</li><li>No se menciona el monto que gana el comercio.</li><li>Incluye tarjetas con el mismo QR para entregar en caja.</li></ul></div>
+  </div></div>
+
+  <div class="panel" id="p2"><div class="stage">
+    <div class="glass">
+      <div class="stk stk1"><b>Comercio<br>embajador</b><img class="cmL" alt=""><small>GRUPO RANDAZZO</small></div>
+      <div class="stk stk2"><b>Aceptamos<br><span style="color:var(--lime)">GR+</span></b><small>BILLETERA</small></div>
+      <div class="floor"></div>
+    </div>
+    <div class="txt"><h3>Stickers de <span>vidriera</span></h3><p>Dos stickers resistentes, para la vidriera o la puerta del local.</p><ul><li>“Comercio embajador”, con su logo junto al del Grupo.</li><li>“Aceptamos GR+”, para que los clientes de la billetera los identifiquen.</li></ul></div>
+  </div></div>
+
+  <div class="panel" id="p3"><div class="stage">
+    <div class="tv"><div class="scr"><div class="l"><small>COMERCIOS ALIADOS</small><b>Beneficios<br>con GR+</b></div><div class="r"><div class="lbx"><img class="cmL" alt=""><span class="dm cmDm">TU LOGO</span></div><span class="cmN">Su comercio</span><span style="color:#fff;opacity:.7">20% de reintegro con GR+</span></div></div><div class="stand"></div></div>
+    <div class="txt"><h3>En nuestras <span>concesionarias</span></h3><p>Los comercios aliados aparecen en las pantallas y la cartelería de los salones de Grupo Randazzo, frente a los clientes que nos visitan.</p><ul><li>Presencia de su marca en los salones de las concesionarias.</li><li>Comunicación de los beneficios GR+ a nuestros clientes.</li></ul></div>
+  </div></div>
+
+  <div class="panel" id="p4"><div class="stage">
+    <div class="phone">
+      <div class="ph-top"><img src="../logo.png" alt="Grupo Randazzo"><b>GR+</b></div>
+      <div class="ph-pts"><small>TUS PUNTOS</small><b>1.250</b></div>
+      <div class="ph-h">COMERCIOS ADHERIDOS</div>
+      <div class="ph-card hi"><div class="ph-lg"><img class="cmL" alt=""><span class="dm cmDm">TU LOGO</span></div><div><b class="cmN">Su comercio</b><span>20% de reintegro · tope $20.000</span></div></div>
+      <div class="ph-card dim"><div class="ph-lg g"></div><div><b>Otro comercio aliado</b><span>20% de reintegro</span></div></div>
+      <div class="ph-card dim"><div class="ph-lg g"></div><div><b>Otro comercio aliado</b><span>20% de reintegro</span></div></div>
+      <div class="ph-btn">PAGAR CON GR+</div>
+    </div>
+    <div class="txt"><h3>En la billetera <span>GR+</span></h3><p>Su comercio aparece en la sección de comercios adheridos de la app, con su logo y el reintegro.</p><ul><li>El cliente paga con GR+ y el banco le reintegra hasta un 20% (tope $20.000).</li><li>El comercio no financia ningún descuento.</li><li>Los clientes acumulan puntos y los canjean por premios: tienen un motivo para volver.</li></ul></div>
+  </div></div>
+</div></section>
+
+<!-- VIDEO -->
+<section id="video"><div class="wrap">
+  <div class="kick">04 · Cómo funciona</div>
+  <h2 class="h2">El programa <span>en un minuto</span></h2>
+  <p class="lead">Un video corto que muestra paso a paso cómo se registra el comercio, cómo llegan los referidos y cómo se cobra por cada entrega.</p>
+  <!-- Ponga el archivo en assets/comercios/como-funciona.mp4 (y opcionalmente un poster .jpg). Si el video es una página interactiva, reemplace <video> por <iframe src="..."> -->
+  <div class="vid rv" id="vidBox">
+    <video controls playsinline preload="metadata" poster="../assets/comercios/como-funciona.jpg"><source src="../assets/comercios/como-funciona.mp4" type="video/mp4"></video>
+    <div class="empty"><div><b>Video del programa</b>Subir el archivo <code>assets/comercios/como-funciona.mp4</code></div></div>
+  </div>
+  <div class="cards c4 rv" style="margin-top:36px">
+    <div class="card"><div class="n">1</div><h3>Registro</h3><p>El comercio se registra como embajador e informa el CBU donde recibirá el depósito.</p><div class="tag">Una sola vez</div></div>
+    <div class="card"><div class="n">2</div><h3>Link y QR</h3><p>Recibe un link personal y un QR propios, y los coloca en el mostrador.</p><div class="tag">Su identificación</div></div>
+    <div class="card"><div class="n">3</div><h3>Referidos</h3><p>El cliente interesado ingresa por ese QR y un asesor del Grupo lo contacta y lo acompaña.</p><div class="tag">Seguimiento nuestro</div></div>
+    <div class="card"><div class="n">4</div><h3>Cobro</h3><p>Se abonan $500.000 brutos por cada entrega concretada, por depósito.</p><div class="tag">Por entrega</div></div>
+  </div>
+</div></section>
+
+<!-- CTA -->
+<section class="cta" id="contacto"><div class="wrap">
+  <div class="kick" style="color:#0b0b0a">05 · Próximo paso</div>
+  <h2 class="h2">Sumemos a <span>su comercio</span></h2>
+  <p>Confirmen su interés y firmamos el acuerdo de adhesión. Después les entregamos el kit y empezamos.</p>
+  <div class="row"><a class="btn" href="mailto:embajadores@gruporandazzo.com.ar?subject=Quiero%20sumar%20mi%20comercio%20al%20Programa%20de%20Embajadores">embajadores@gruporandazzo.com.ar</a><a class="btn ghost" href="tel:+542216206417">Tel. 221-6206417</a></div>
+</div></section>
+<footer><div class="wrap"><img src="../logo.png" alt="Grupo Randazzo"><span>Programa de Embajadores · Grupo Randazzo · Viví la experiencia</span></div></footer>
+
+<script>
+(function(){
+  var $=function(s,r){return (r||document).querySelector(s);},$$=function(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s));};
+  // QR decorativo (no es un QR real: el definitivo se genera por comercio)
+  $$('[data-qr]').forEach(function(el){var n=21,c='',s=1337;function r(){s=(s*9301+49297)%233280;return s/233280;}
+    var g=[];for(var y=0;y<n;y++){g[y]=[];for(var x=0;x<n;x++)g[y][x]=r()>.52;}
+    function fin(ox,oy){for(var y=0;y<7;y++)for(var x=0;x<7;x++){var on=(x==0||y==0||x==6||y==6)||(x>1&&x<5&&y>1&&y<5);g[oy+y][ox+x]=on;}
+      for(var i=-1;i<8;i++){[[ox+i,oy-1],[ox+i,oy+7],[ox-1,oy+i],[ox+7,oy+i]].forEach(function(p){if(g[p[1]]&&g[p[1]][p[0]]!==undefined)g[p[1]][p[0]]=false;});}}
+    fin(0,0);fin(n-7,0);fin(0,n-7);
+    for(var y=0;y<n;y++)for(var x=0;x<n;x++)if(g[y][x])c+='<rect x="'+x+'" y="'+y+'" width="1.02" height="1.02"/>';
+    el.innerHTML='<svg viewBox="0 0 '+n+' '+n+'" fill="#111" shape-rendering="crispEdges">'+c+'</svg>';});
+  // Pestañas
+  $$('.tab').forEach(function(t){t.addEventListener('click',function(){
+    $$('.tab').forEach(function(x){x.classList.toggle('on',x===t);});
+    $$('.panel').forEach(function(p){p.classList.toggle('on',p.id===t.dataset.p);});});});
+  // Previsualizador de marca
+  var nm=$('#cmName'),file=$('#cmLogo'),imgs=$$('.cmL'),dms=$$('.cmDm'),ns=$$('.cmN');
+  function setLogo(src){imgs.forEach(function(i){if(src){i.src=src;i.style.display='';}else{i.removeAttribute('src');i.style.display='none';}});dms.forEach(function(d){d.style.display=src?'none':'';});}
+  function setName(v){var t=(v||'').trim()||'Su comercio';ns.forEach(function(n){n.textContent=t;});dms.forEach(function(d){d.textContent=(v||'').trim()?(v.trim().toUpperCase()):'TU LOGO';});}
+  setLogo(null);setName('');
+  nm.addEventListener('input',function(){setName(nm.value);});
+  $('#cmPick').addEventListener('click',function(){file.click();});
+  file.addEventListener('change',function(){var f=file.files&&file.files[0];if(!f)return;var r=new FileReader();r.onload=function(){setLogo(r.result);};r.readAsDataURL(f);});
+  $('#cmReset').addEventListener('click',function(){nm.value='';file.value='';setLogo(null);setName('');});
+  // Video: si no hay archivo, muestra aviso
+  var v=$('#vidBox video'),box=$('#vidBox');
+  if(v){var src=$('source',v);v.addEventListener('error',function(){box.classList.add('noVid');},true);if(src)src.addEventListener('error',function(){box.classList.add('noVid');});}
+  // Reveal
+  document.documentElement.classList.add('js');
+  if('IntersectionObserver' in window){var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target);}});},{threshold:.12});$$('.rv').forEach(function(e){io.observe(e);});}
+  else $$('.rv').forEach(function(e){e.classList.add('in');});
+})();
+</script>
+</body>
+</html>
