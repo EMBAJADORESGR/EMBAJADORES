@@ -2499,11 +2499,21 @@ function paintActividad(){
   const ma=days.map((_,j)=>{const i=29-j;return Math.round(sum(i+1,i+7)/7*10)/10;});
   const wend=days.map(d=>d.getDay()===0||d.getDay()===6);
   // ---- gráficos por semana (8 semanas) ----
-  const wks=[];for(let i=7;i>=0;i--)wks.push(wk(i));
-  const wl=wks.map((d,j)=>j===7?'Esta sem.':fmtD(d));
+  // Con filtro de período activo, el gráfico muestra las semanas de ESE período (por fecha de consulta); sin filtro, las últimas 8.
+  const wks=[];let rowsC=rows;const rgW=(typeof globalRange==='function')?globalRange():null;
+  if(rgW){
+    const a=rgW[0]||(rows.length?new Date(Math.min(...rows.map(r=>r.d.getTime()))):now),b=rgW[1]||new Date(y,m,dd+1);
+    rowsC=rows.filter(r=>r.d>=a&&r.d<b);
+    let t=mondayOf(a);const lastW=mondayOf(new Date(b.getTime()-864e5)).getTime();let n=0;
+    while(t.getTime()<=lastW&&n<40){wks.push(new Date(t));t=new Date(t.getFullYear(),t.getMonth(),t.getDate()+7);n++;}
+    if(!wks.length)wks.push(new Date(mon0));
+  }else{for(let i=7;i>=0;i--)wks.push(wk(i));}
+  try{const sb=document.getElementById('cActPrev').closest('.topc').querySelector('.act-sub');
+    if(sb)sb.innerHTML=rgW?('Por semana de consulta, dentro del per&iacute;odo filtrado: <b style="color:var(--lime)">'+periodoTxt()+'</b>. Las semanas de los extremos pueden estar incompletas.'):'Por semana en que se carg&oacute; el referido. Las semanas recientes todav&iacute;a pueden sumar preventas.';}catch(e){}
+  const wl=wks.map(d=>d.getTime()===monT?'Esta sem.':fmtD(d));
   const wEmb=wks.map(d=>act(d.getTime()).size);
-  const wRef=wks.map(d=>rows.filter(r=>wkOf(r)===d.getTime()).length);
-  const wPrev=wks.map(d=>rows.filter(r=>wkOf(r)===d.getTime()&&r.v).length);
+  const wRef=wks.map(d=>rowsC.filter(r=>wkOf(r)===d.getTime()).length);
+  const wPrev=wks.map(d=>rowsC.filter(r=>wkOf(r)===d.getTime()&&r.v).length);
   const baseOpt=(leg)=>({responsive:true,maintainAspectRatio:false,layout:{padding:{top:14}},
     plugins:{legend:{display:leg,position:'top',align:'end',labels:{color:'#fff',boxWidth:12,font:{size:12}}},tooltip:{callbacks:{title:it=>'Semana del '+fmtD(wks[it[0].dataIndex])}}},
     scales:{x:{grid:{display:false},ticks:{color:'rgba(255,255,255,.7)',font:{size:11}}},y:{beginAtZero:true,grace:'15%',grid:{color:'rgba(255,255,255,.07)'},ticks:{precision:0,font:{size:12}}}}});
