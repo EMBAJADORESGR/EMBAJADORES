@@ -677,10 +677,11 @@ CREATE POLICY "auth_all" ON emb_tramites FOR ALL TO authenticated USING (true) W
           <div id="consN" style="font-size:72px;line-height:1;font-weight:700;color:var(--lime);margin:6px 0">&mdash;</div>
           <div id="consS" style="font-size:12px;color:var(--cream);line-height:1.6"></div>
           <div id="consD" style="font-size:12px;margin-top:6px"></div>
+          <div id="consDiag" style="font-size:11px;color:var(--muted);margin-top:10px;line-height:1.55"></div>
         </div>
         <div class="ch" style="min-height:170px"><canvas id="cConsDia"></canvas></div>
       </div>
-      <details style="margin-top:12px"><summary style="cursor:pointer;font-size:12px;color:var(--muted)">Ver el detalle de las consultas del per&iacute;odo</summary>
+      <details open style="margin-top:12px"><summary style="cursor:pointer;font-size:12px;color:var(--muted)">Ver el detalle de las consultas del per&iacute;odo</summary>
         <div style="overflow:auto;max-height:420px;margin-top:8px"><table class="mt" id="tCons"></table></div>
       </details>
     </div>
@@ -1126,7 +1127,11 @@ function loadMet(inp,k){
 let _af='all',_df=null,_dt=null;
 function setFilter(p,btn){_af=p;_df=null;_dt=null;try{if(p==='all')document.getElementById('filterInfo').classList.remove('vis');}catch(e){}document.querySelectorAll('.filter-btn').forEach(b=>b.classList.remove('active'));if(btn)btn.classList.add('active');document.getElementById('dateFrom').value='';document.getElementById('dateTo').value='';if(window._rawKPI)refreshDash();}
 function setFilterCustom(){const from=document.getElementById('dateFrom').value,to=document.getElementById('dateTo').value;if(!from&&!to)return;_af='custom';_df=from||null;_dt=to||null;document.querySelectorAll('.filter-btn').forEach(b=>b.classList.remove('active'));if(window._rawKPI)refreshDash();}
-function parseDate(str){if(!str)return null;const p=str.split(' ')[0].split('/');return p.length===3?new Date(p[2],p[1]-1,p[0]):null;}
+function parseDate(str){
+  if(!str)return null;const t=String(str).trim();let m=t.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2,4})/);
+  if(m){let y=+m[3];if(y<100)y+=2000;return new Date(y,+m[2]-1,+m[1]);}      // dd/mm/aaaa, d/m/aa, dd-mm-aaaa (con o sin hora)
+  m=t.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);if(m)return new Date(+m[1],+m[2]-1,+m[3]);   // aaaa-mm-dd (ISO)
+  return null;}
 function globalRange(){
   if(_af==='all'&&!_df&&!_dt)return null;
   const now=new Date(),y=now.getFullYear(),m=now.getMonth(),d=now.getDate(),tom=new Date(y,m,d+1);
@@ -1138,8 +1143,9 @@ function globalRange(){
 /* Trámites con Nº de trámite -1: son un error de carga, se eliminan de TODO el tablero (referidos, preventas, entregas, pagos, cruce). */
 function isM1(r){const id=+r['ID'];const q=(typeof _ident!=='undefined'&&_ident[id])||{};
   return String(r['NRO TRAMITE CRM']==null?'':r['NRO TRAMITE CRM']).trim()==='-1'||String(q.nro_crm==null?'':q.nro_crm).trim()==='-1';}
+window._m1Rows=window._m1Rows||{};
 function purgeM1(){const raw=window._rawKPI;if(!raw)return;
-  ['_ref','_pv'].forEach(k=>{const a=raw[k];if(!a)return;for(let i=a.length-1;i>=0;i--)if(isM1(a[i]))a.splice(i,1);});
+  ['_ref','_pv'].forEach(k=>{const a=raw[k];if(!a)return;for(let i=a.length-1;i>=0;i--)if(isM1(a[i])){const id=+a[i]['ID'];if(id&&(!window._m1Rows[id]||k==='_pv'))window._m1Rows[id]=a[i];a.splice(i,1);}});
   try{Object.keys(_vinc).forEach(id=>{if(isM1({ID:id}))delete _vinc[id];});}catch(e){}}
 /* Fecha de la PREVENTA (del reporte "Preventas vinculadas"); si no figura, null y se usa la fecha de consulta. */
 function pvDateOf(r){
@@ -2860,8 +2866,10 @@ function paintPuesto(k){
 
 
 /* ════ CONSULTAS INGRESADAS — número grande + filtro de fechas propio ════ */
-let _consPer='today';
+let _consPer='today',_consM1=false;
 function setConsPer(v){_consPer=v;paintConsultas();}
+function toggleConsM1(){_consM1=!_consM1;paintConsultas();}
+function consDia(d){return d.toLocaleDateString('es-AR',{day:'2-digit',month:'2-digit',year:'numeric'});}
 function consRange(){
   const now=new Date(),y=now.getFullYear(),m=now.getMonth(),d=now.getDate(),D=n=>new Date(y,m,d+n);
   if(_consPer==='today')return [D(0),D(1)];
@@ -2879,7 +2887,13 @@ function paintConsultas(){
   $('consPer').innerHTML=[['today','Hoy'],['yesterday','Ayer'],['7','\u00DAltimos 7 d\u00EDas'],['week','Esta semana'],['month','Este mes'],['all','Todo'],['custom','Personalizado']].map(([v,l])=>`<button class="cl-btn${_consPer===v?' active':''}" onclick="setConsPer('${v}')">${l}</button>`).join('');
   $('consCustom').style.display=_consPer==='custom'?'inline-flex':'none';
   const tmap={};(raw._ref||[]).forEach(r=>{if(r._e)tmap[r._e]=r._t;});
-  const base=((raw._pv&&raw._pv.length)?raw._pv:(raw._ref||[])).filter(r=>!(typeof isM1==='function'&&isM1(r)));
+  const src=(raw._pv&&raw._pv.length)?raw._pv:(raw._ref||[]);
+  const baseOk=src.filter(r=>!(typeof isM1==='function'&&isM1(r)));
+  // Trámites con Nº -1: el tablero los descarta, pero acá se avisa cuántas consultas del período quedan afuera por eso (y se pueden incluir)
+  const m1={};Object.keys(window._m1Rows||{}).forEach(k=>{m1[k]=window._m1Rows[k];});
+  src.forEach(r=>{if(typeof isM1==='function'&&isM1(r))m1[+r['ID']]=r;});
+  const m1List=Object.values(m1);
+  const base=_consM1?baseOk.concat(m1List.filter(r=>!baseOk.some(x=>+x['ID']===+r['ID']))):baseOk;
   const [a,b]=consRange();
   const inR=(r,x,y)=>{const d=parseDate(r['FECHA CONSULTA']);return d&&!isNaN(d)&&d>=x&&d<y;};
   const rows=base.filter(r=>inR(r,a,b));
@@ -2889,6 +2903,18 @@ function paintConsultas(){
   const last=new Date(b.getTime()-864e5),fs=x=>x.toLocaleDateString('es-AR',{day:'2-digit',month:'2-digit',year:'numeric'});
   $('consRango').textContent=(a.getTime()===last.getTime()||(b-a)<=864e5)?fs(a):`${fs(a)} \u2192 ${fs(last)}`;
   $('consN').textContent=rows.length;
+  // diagnóstico: por qué un día puede figurar en 0
+  try{
+    const hoy0=new Date(),t0=new Date(hoy0.getFullYear(),hoy0.getMonth(),hoy0.getDate()),t1=new Date(t0.getTime()+864e5);
+    let ult=null,fut=0,inval=0;
+    base.forEach(r=>{const d=parseDate(r['FECHA CONSULTA']);if(!d||isNaN(d)){inval++;return;}if(d>=t1){fut++;return;}if(!ult||d>ult)ult=d;});
+    const m1P=m1List.filter(r=>inR(r,a,b)).length,dg=[];
+    dg.push(ult?`\u00DAltima consulta cargada en la p\u00E1gina: <b style="color:var(--cream)">${consDia(ult)}</b>`:'No hay consultas con fecha v\u00E1lida.');
+    if(m1P>0)dg.push(`<span style="color:var(--amber,#fbbf24)">${_consM1?'Se incluyen':'No se cuentan'} ${m1P} consulta${m1P>1?'s':''} de este per\u00EDodo con N\u00BA de tr\u00E1mite -1.</span> <a href="#" onclick="toggleConsM1();return false" style="color:var(--lime)">${_consM1?'Quitar':'Incluir'}</a>`);
+    if(fut>0)dg.push(`<span style="color:#f87171">${fut} consulta${fut>1?'s':''} con fecha futura: revisar el formato de fecha del reporte (d\u00EDa/mes).</span>`);
+    if(inval>0)dg.push(`<span style="color:#f87171">${inval} sin fecha v\u00E1lida: no entran en ning\u00FAn per\u00EDodo.</span>`);
+    $('consDiag').innerHTML=dg.join('<br>');
+  }catch(e){}
   $('consS').innerHTML=`<b>${emp}</b> de empleados \u00B7 <b>${ext}</b> de externos<br><b>${conPv}</b> ya con preventa`;
   $('consD').innerHTML=prev==null?'':(()=>{const df=rows.length-prev,c=df>0?'var(--green)':df<0?'#f87171':'var(--muted)';return `<span style="color:${c};font-weight:700">${df>0?'+':''}${df}</span> <span style="color:var(--muted)">vs. per\u00EDodo anterior de igual duraci\u00F3n (${prev})</span>`;})();
   // por día
