@@ -15,7 +15,9 @@ img{max-width:100%;}
 button{font-family:inherit;}
 /* Header */
 header.h-solo{position:sticky;top:0;z-index:50;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:6px clamp(20px,3vw,48px);background:#1f2120;border-bottom:1px solid var(--border);}
-.h-logo img{height:clamp(46px,5vw,64px);width:auto;display:block;mix-blend-mode:lighten;}
+.lgx{display:block;aspect-ratio:4.2/1;overflow:hidden;}
+.lgx img{width:100%;height:100%;object-fit:cover;object-position:center;display:block;mix-blend-mode:lighten;}
+.h-logo{width:clamp(210px,19vw,330px);}
 .h-nav{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end;}
 .h-nav a{font-size:15px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;text-decoration:none;color:var(--muted);padding:10px 14px;transition:color .2s,transform .2s;}
 .h-nav a:hover{color:var(--lime);transform:translateY(-2px);}
@@ -23,11 +25,11 @@ header.h-solo{position:sticky;top:0;z-index:50;display:flex;align-items:center;j
 .h-nav .h-cta:hover{background:#fff;color:#0b0b0a;}
 @media(max-width:900px){.h-nav a:not(.h-cta){display:none;}}
 .wrap{max-width:none;margin:0;padding:0 clamp(20px,3vw,48px);}
-section{padding:clamp(40px,5vw,72px) 0;border-bottom:1px solid var(--border);}
+section{padding:clamp(28px,3.4vw,50px) 0;border-bottom:1px solid var(--border);}
 .kick{display:inline-block;font-size:14px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:#0b0b0a;background:var(--lime);padding:5px 14px;margin-bottom:16px;}
-.h2{font-family:var(--fc);font-weight:800;text-transform:uppercase;font-size:clamp(46px,7vw,104px);line-height:.92;margin:0 0 14px;}
+.h2{font-family:var(--fc);font-weight:800;text-transform:uppercase;font-size:clamp(38px,5vw,74px);line-height:.92;margin:0 0 10px;}
 .h2 span{color:var(--lime);}
-.lead{max-width:900px;margin:0 auto 28px;font-size:clamp(18px,1.6vw,21px);color:var(--muted);}
+.lead{max-width:900px;margin:0 auto 20px;font-size:clamp(17px,1.4vw,19px);color:var(--muted);}
 .lead strong{color:#fff;}
 .btn{display:inline-block;max-width:100%;overflow-wrap:anywhere;font-weight:700;font-size:16px;text-transform:uppercase;letter-spacing:.08em;text-decoration:none;padding:15px 26px;border:2px solid var(--lime);background:var(--lime);color:#0b0b0a;cursor:pointer;transition:transform .15s,background .15s,box-shadow .15s;}
 .btn:hover{transform:translateY(-3px);background:#fff;border-color:#fff;box-shadow:0 8px 0 rgba(214,255,82,.35);}
@@ -36,38 +38,38 @@ section{padding:clamp(40px,5vw,72px) 0;border-bottom:1px solid var(--border);}
 /* Hero estilo sitio */
 .pls{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28'%3E%3Cpath d='M14 9v10M9 14h10' stroke='%230b0b0a' stroke-opacity='.18' stroke-width='2'/%3E%3C/svg%3E");}
 .hero{padding:0;border-bottom:0;text-align:left;}
-.hero-in{display:grid;grid-template-columns:1.25fr 1fr;gap:clamp(20px,3vw,56px);align-items:center;padding:clamp(22px,3vw,48px) clamp(20px,3vw,48px) clamp(26px,3vw,48px);}
+.hero-in{display:grid;grid-template-columns:1.2fr 1fr;gap:clamp(20px,3vw,48px);align-items:start;padding:clamp(14px,1.8vw,26px) clamp(20px,3vw,48px) clamp(18px,2vw,30px);}
 @media(max-width:980px){.hero-in{grid-template-columns:minmax(0,1fr);}}
 .hero-in>div{min-width:0;}
 @media(max-width:520px){.hero-t{font-size:clamp(40px,13vw,64px);}.hero-t .t2{letter-spacing:.16em;}.big500{font-size:clamp(46px,17vw,80px);}.hero-tag{letter-spacing:.1em;}}
-.hero-t{font-family:var(--fc);font-weight:800;text-transform:uppercase;line-height:.84;font-size:clamp(56px,9vw,150px);margin:0;}
+.hero-t{font-family:var(--fc);font-weight:800;text-transform:uppercase;line-height:.84;font-size:clamp(48px,7.2vw,116px);margin:0;}
 .hero-t .t2{display:block;font-size:.36em;letter-spacing:.34em;line-height:1;margin-top:.22em;}
-.hero-tag{display:inline-block;margin:16px 0 8px;font-family:var(--fc);font-weight:800;font-size:clamp(20px,2.3vw,32px);letter-spacing:.14em;text-transform:uppercase;background:var(--lime);color:#0b0b0a;padding:8px 22px;}
-.hero-gana{display:flex;align-items:center;gap:16px;margin:10px 0 8px;font-family:var(--fc);font-weight:800;font-size:clamp(46px,6vw,92px);line-height:1;text-transform:uppercase;text-shadow:0 0 28px rgba(255,255,255,.3);}
+.hero-tag{display:inline-block;margin:12px 0 4px;font-family:var(--fc);font-weight:800;font-size:clamp(17px,1.8vw,26px);letter-spacing:.14em;text-transform:uppercase;background:var(--lime);color:#0b0b0a;padding:6px 18px;}
+.hero-gana{display:flex;align-items:center;gap:16px;margin:4px 0 4px;font-family:var(--fc);font-weight:800;font-size:clamp(36px,4.4vw,66px);line-height:1;text-transform:uppercase;text-shadow:0 0 28px rgba(255,255,255,.3);}
 .hero-gana i{color:var(--lime);font-style:normal;font-size:.5em;}
-.big500{background:var(--lime);color:#0b0b0a;font-family:var(--fc);font-weight:800;font-size:clamp(60px,10.5vw,180px);line-height:.95;text-align:center;padding:.02em .1em;display:block;position:relative;overflow:hidden;}
+.big500{background:var(--lime);color:#0b0b0a;font-family:var(--fc);font-weight:800;font-size:clamp(54px,8.2vw,132px);line-height:.95;text-align:center;padding:.02em .1em;display:block;position:relative;overflow:hidden;}
 .big500::after{content:'';position:absolute;top:0;right:-4%;width:9%;height:100%;background:rgba(255,255,255,.35);transform:skewX(-18deg);}
-.big-s{margin-top:10px;font-family:var(--fc);font-weight:700;font-size:clamp(20px,2.4vw,34px);letter-spacing:.2em;text-transform:uppercase;color:rgba(255,255,255,.85);text-align:center;}
+.big-s{margin-top:6px;font-family:var(--fc);font-weight:700;font-size:clamp(17px,1.8vw,26px);letter-spacing:.2em;text-transform:uppercase;color:rgba(255,255,255,.85);text-align:center;}
 .hero-r{display:flex;flex-direction:column;gap:0;align-items:stretch;}
-.hero-logo{display:flex;justify-content:center;padding:6px 0 20px;}
-.hero-logo img{width:min(100%,380px);height:auto;mix-blend-mode:lighten;}
-.stk-b{background:var(--lime);color:#0b0b0a;text-align:center;padding:clamp(10px,1.1vw,16px) 18px;border-bottom:1px solid rgba(0,0,0,.35);text-decoration:none;display:block;transition:transform .2s,background .2s,box-shadow .2s;cursor:pointer;}
+.hero-logo{width:min(100%,560px);margin:0 auto 14px;}
+.stk-b{background:var(--lime);color:#0b0b0a;text-align:center;padding:clamp(8px,.9vw,13px) 16px;border-bottom:1px solid rgba(0,0,0,.35);text-decoration:none;display:block;transition:transform .2s,background .2s,box-shadow .2s;cursor:pointer;}
 .stk-b:hover{transform:translateX(-8px);background:#e8ff8a;box-shadow:8px 0 0 #fff;}
-.stk-b b{display:block;font-family:var(--fc);font-weight:800;font-size:clamp(26px,2.7vw,42px);line-height:1;text-transform:uppercase;}
+.stk-b b{display:block;font-family:var(--fc);font-weight:800;font-size:clamp(24px,2.3vw,36px);line-height:1;text-transform:uppercase;}
 .stk-b span{display:block;font-weight:600;font-size:clamp(14px,1.1vw,17px);margin-top:3px;}
-.hero .row{display:flex;gap:12px;flex-wrap:wrap;margin-top:22px;}
+.hero .row{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px;}
+.hero .btn{padding:12px 20px;font-size:15px;}
 .hazard{height:18px;background:repeating-linear-gradient(135deg,var(--lime) 0 16px,var(--ink) 16px 32px);}
-.mq{background:var(--lime);color:#0b0b0a;overflow:hidden;white-space:nowrap;padding:10px 0;border-block:2px solid #0b0b0a;}
-.mq div{display:inline-block;font-family:var(--fc);font-weight:800;font-size:clamp(22px,2.4vw,34px);letter-spacing:.06em;text-transform:uppercase;animation:mq 26s linear infinite;}
+.mq{background:var(--lime);color:#0b0b0a;overflow:hidden;white-space:nowrap;padding:6px 0;border-block:2px solid #0b0b0a;}
+.mq div{display:inline-block;font-family:var(--fc);font-weight:800;font-size:clamp(18px,1.8vw,26px);letter-spacing:.06em;text-transform:uppercase;animation:mq 26s linear infinite;}
 .mq:hover div{animation-play-state:paused;}
 @keyframes mq{from{transform:translateX(0);}to{transform:translateX(-50%);}}
 /* Cards */
 .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;margin-top:6px;}
-.card{background:var(--ink2);border:1px solid var(--border);border-top:5px solid var(--lime);padding:26px 22px;text-align:center;transition:transform .25s,box-shadow .25s,background .25s;}
+.card{background:var(--ink2);border:1px solid var(--border);border-top:5px solid var(--lime);padding:18px 18px;text-align:center;transition:transform .25s,box-shadow .25s,background .25s;}
 .card:hover{transform:translateY(-8px);box-shadow:0 10px 0 var(--lime);background:#2d302e;}
 .card .n{width:38px;height:38px;border-radius:50%;background:var(--lime);color:#0b0b0a;font-family:var(--fc);font-weight:800;font-size:22px;display:flex;align-items:center;justify-content:center;margin:0 auto 10px;}
-.card h3{font-family:var(--fc);text-transform:uppercase;font-size:34px;margin:0 0 6px;font-weight:800;}
-.card p{margin:0;font-size:18px;color:var(--muted);}
+.card h3{font-family:var(--fc);text-transform:uppercase;font-size:30px;margin:0 0 6px;font-weight:800;}
+.card p{margin:0;font-size:17px;color:var(--muted);}
 .card .tag{display:inline-block;margin-top:12px;font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--lime);border:1px solid var(--lime);padding:3px 10px;}
 /* Recibir */
 .pcs{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:16px;margin-top:6px;}
@@ -97,9 +99,9 @@ section{padding:clamp(40px,5vw,72px) 0;border-bottom:1px solid var(--border);}
 @keyframes fd{from{opacity:0;transform:translateY(6px);}to{opacity:1;transform:none;}}
 /* Pantalla de concesionaria */
 .screen{max-width:none;margin:0 auto;background:#0b0c0b;border:10px solid #2f3231;border-bottom-width:14px;border-radius:10px;box-shadow:0 18px 50px rgba(0,0,0,.5);overflow:hidden;}
-.scr-top{background:var(--lime);color:#0b0b0a;padding:14px 20px;font-family:var(--fc);font-weight:800;text-transform:uppercase;font-size:clamp(26px,3.6vw,52px);line-height:1.1;}
+.scr-top{background:var(--lime);color:#0b0b0a;padding:12px 20px;font-family:var(--fc);font-weight:800;text-transform:uppercase;font-size:clamp(24px,3vw,44px);line-height:1.1;}
 .scr-top small{display:block;font-family:var(--ff);font-size:13px;font-weight:700;letter-spacing:.06em;opacity:.8;margin-bottom:2px;}
-.scr-body{display:grid;grid-template-columns:1.7fr 1fr;gap:0;min-height:380px;}
+.scr-body{display:grid;grid-template-columns:1.7fr 1fr;gap:0;min-height:340px;}
 @media(max-width:760px){.scr-body{grid-template-columns:1fr;}}
 .scr-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:12px;align-content:start;}
 @media(max-width:520px){.scr-grid{grid-template-columns:repeat(3,1fr);}}
@@ -136,7 +138,7 @@ section{padding:clamp(40px,5vw,72px) 0;border-bottom:1px solid var(--border);}
 /* Billetera */
 .phone{width:290px;margin:0 auto;background:#101211;border:8px solid #2f3231;border-radius:30px;padding:16px 14px 18px;text-align:left;}
 .ph-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;}
-.ph-top img{height:34px;mix-blend-mode:lighten;}.ph-top b{font-family:var(--fc);font-size:24px;color:var(--lime);}
+.ph-top b{font-family:var(--fc);font-size:24px;color:var(--lime);}
 .ph-pts{background:var(--lime);color:#0b0b0a;padding:8px 12px;margin-bottom:10px;}
 .ph-pts small{display:block;font-size:12px;font-weight:700;}.ph-pts b{font-family:var(--fc);font-size:32px;line-height:1;}
 .ph-h{font-size:13px;font-weight:700;color:var(--lime);margin:6px 0;letter-spacing:.04em;}
@@ -182,7 +184,7 @@ section{padding:clamp(40px,5vw,72px) 0;border-bottom:1px solid var(--border);}
 .vid{max-width:none;margin:0 auto;background:#0b0c0b;border:10px solid #2f3231;border-radius:10px;overflow:hidden;position:relative;}
 .vid video{width:100%;display:none;background:#000;}
 .vid.real video{display:block;}.vid.real .exp{display:none;}
-.exp{min-height:420px;display:flex;flex-direction:column;}
+.exp{min-height:340px;display:flex;flex-direction:column;}
 .exp-st{flex:1;display:flex;align-items:center;justify-content:center;padding:22px 18px;position:relative;min-height:240px;}
 .sc{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:18px;opacity:0;transform:translateX(30px);transition:opacity .5s,transform .5s;pointer-events:none;}
 .sc.on{opacity:1;transform:none;pointer-events:auto;}
@@ -209,7 +211,7 @@ section{padding:clamp(40px,5vw,72px) 0;border-bottom:1px solid var(--border);}
 .contacto b{font-family:var(--fc);font-size:24px;text-transform:uppercase;letter-spacing:.03em;}
 footer{background:#101211;padding:18px 0;}
 footer .wrap{display:flex;flex-direction:column;align-items:center;gap:8px;}
-footer img{height:84px;mix-blend-mode:lighten;}
+footer .lgx{width:min(100%,380px);}
 footer span{font-size:14px;color:var(--muted);}
 .rv{opacity:0;transform:translateY(16px);transition:opacity .6s,transform .6s;}
 .js .rv.in,.rv.in{opacity:1;transform:none;}
@@ -218,7 +220,7 @@ html:not(.js) .rv{opacity:1;transform:none;}
 </head>
 <body>
 <header class="h-solo">
-  <a href="programa.html" class="h-logo"><img src="../logo.png" alt="Grupo Randazzo"></a>
+  <a href="programa.html" class="h-logo"><span class="lgx"><img src="../logo.png" alt="Grupo Randazzo"></span></a>
   <nav class="h-nav">
     <a href="#ganan">Qué ganan</a><a href="#marca">Su marca en pantalla</a><a href="#politicas">Políticas</a><a href="#video">Cómo funciona</a>
     <a href="#contacto" class="h-cta">Sumarme</a>
@@ -236,7 +238,7 @@ html:not(.js) .rv{opacity:1;transform:none;}
     <div class="row"><a class="btn" href="#marca">Ver cómo se ve mi marca</a><a class="btn ghost" href="#simulador">Calcular mis ingresos</a></div>
   </div>
   <div class="hero-r">
-    <div class="hero-logo"><img src="../logo.png" alt="Grupo Randazzo"></div>
+    <div class="hero-logo"><span class="lgx"><img src="../logo.png" alt="Grupo Randazzo"></span></div>
     <a class="stk-b pls" href="#politicas" data-open="p-gr"><b>20% de reintegro GR+</b><span>para los clientes que paguen con la billetera en su comercio</span></a>
     <a class="stk-b pls" href="#marca"><b>Su marca en nuestras pantallas</b><span>concesionarias, vidriera y app, sin costo</span></a>
     <a class="stk-b pls" href="#politicas" data-open="p-ingresos"><b>Sin tope de referidos</b><span>cuantos más autos entregados, más ingresos</span></a>
@@ -283,7 +285,7 @@ html:not(.js) .rv{opacity:1;transform:none;}
 
   <div class="pv-bar">
     <div><label for="cmName">Nombre del comercio</label><input type="text" id="cmName" placeholder="Ej.: Mi Comercio" maxlength="28" autocomplete="off"></div>
-    <div><label for="cmBen">Beneficio para quien compra su auto</label><input type="text" id="cmBen" placeholder="Ej.: 15% de descuento en su primera compra" maxlength="48" autocomplete="off"></div>
+    <div><label for="cmBen">Beneficio que da su comercio a quien compra el auto</label><input type="text" id="cmBen" placeholder="Ej.: 15% de descuento en su primera compra" maxlength="48" autocomplete="off"></div>
     <div class="pv-btns"><input type="file" id="cmLogo" accept="image/*" hidden><button class="btn" type="button" id="cmPick">Subir logo</button><button class="btn ghost" type="button" id="cmReset">Restablecer</button></div>
     <div class="pv-hint">Vista ilustrativa. El diseño final se ajusta a las medidas de cada pieza.</div>
   </div>
@@ -296,14 +298,14 @@ html:not(.js) .rv{opacity:1;transform:none;}
 
   <div class="panel on" id="p3">
     <div class="screen">
-      <div class="scr-top"><small>GRUPO RANDAZZO · PANTALLA INTERACTIVA</small>Comprá tu auto en Grupo Randazzo y obtené beneficio en todos estos comercios</div>
+      <div class="scr-top"><small>GRUPO RANDAZZO · COMERCIOS ALIADOS</small>¿Venís de parte de uno de estos comercios? Comprá tu auto con nosotros y llevate su beneficio</div>
       <div class="scr-body">
         <div class="scr-grid" id="scrGrid"></div>
         <div class="scr-det" id="scrDet"></div>
       </div>
-      <div class="scr-foot"><span>Tocá un comercio para ver su beneficio</span><span>Escaneá el QR y un asesor te contacta</span></div>
+      <div class="scr-foot"><span>Tocá un comercio para ver su beneficio</span><span>El beneficio aplica solo si llegás a nuestros asesores desde el QR o link del comercio</span></div>
     </div>
-    <p class="txt-pv"><strong>Así lo ven los clientes</strong> en los salones: una pantalla con todos los comercios aliados. Al tocar uno, ven su beneficio exclusivo por comprar el auto con nosotros.</p>
+    <p class="txt-pv"><strong>Cómo funciona:</strong> el cliente llega a nuestros asesores desde el QR o link del comercio, compra su auto y es el <strong>propio comercio</strong> quien le da su beneficio. Sin el QR del comercio, la consulta no queda a su nombre y el beneficio no aplica.</p>
   </div>
 
   <div class="panel" id="p2">
@@ -316,7 +318,7 @@ html:not(.js) .rv{opacity:1;transform:none;}
 
   <div class="panel" id="p4">
     <div class="phone">
-      <div class="ph-top"><img src="../logo.png" alt="Grupo Randazzo"><b>GR+</b></div>
+      <div class="ph-top"><span class="lgx" style="width:120px"><img src="../logo.png" alt="Grupo Randazzo"></span><b>GR+</b></div>
       <div class="ph-pts"><small>TUS PUNTOS</small><b>1.250</b></div>
       <div class="ph-h">COMERCIOS ADHERIDOS</div>
       <div class="ph-card hi"><div class="ph-lg"><img class="cmL" alt=""><span class="cmDm" style="color:#0b0b0a;font-size:10px;font-weight:700;text-align:center">TU LOGO</span></div><div><b class="cmN">Su comercio</b><span>20% de reintegro · tope $20.000</span></div></div>
@@ -351,10 +353,11 @@ html:not(.js) .rv{opacity:1;transform:none;}
       <li>Se abona por entrega concretada, no por consulta ni por preventa. En planes de ahorro, con el pago de la 3.ª cuota.</li>
       <li>No se reconocen ventas cargadas después de concretadas.</li></ul></div></details>
     <details id="p-ben"><summary><span class="no">4</span>Beneficio para los clientes</summary><div class="bd">
-      <p>Cada comercio define el beneficio que ofrecerá a quienes compren su auto con nosotros: un descuento, un regalo, un servicio, un voucher, etc.</p>
+      <p>Cada comercio define el beneficio que ofrecerá a quienes compren su auto con nosotros: un descuento, un regalo, un servicio, un voucher, etc. <strong>Lo otorga el propio comercio</strong>, a partir de lo que recibe por la entrega.</p>
+      <p><strong>Condición clave:</strong> el cliente tiene que llegar a nuestros asesores desde el QR o link del comercio. Si ingresa por otro camino, la consulta no queda a nombre del comercio y no corresponde el beneficio.</p>
       <p>Ese beneficio es el que se muestra en las pantallas y en las tarjetas. En esos materiales no se menciona el monto que percibe el comercio.</p></div></details>
     <details id="p-gr"><summary><span class="no">5</span>Alianza con la billetera GR+</summary><div class="bd">
-      <p>GR+ es la billetera virtual de Grupo Randazzo: nuestros clientes y empleados acumulan puntos con cada compra y los canjean por premios. Seleccionamos un grupo reducido de comercios de primer nivel para integrar este circuito.</p>
+      <p>GR+ es la billetera virtual de Grupo Randazzo: nuestros clientes y empleados acumulan puntos con cada compra y los canjean por premios. Grupo Randazzo elige los comercios que integran este circuito, y el beneficio GR+ no depende de que el cliente llegue como referido.</p>
       <span class="big">20% de reintegro</span>
       <p>para los clientes de GR+ que paguen con la billetera en su comercio, con tope de $20.000. El reintegro lo acredita el banco: el comercio no financia ningún descuento.</p>
       <ul><li><strong>Flujo de clientes.</strong> Orientamos a nuestra base GR+ hacia los comercios adheridos, con comunicación periódica en la app y en nuestros canales.</li>
@@ -399,7 +402,7 @@ html:not(.js) .rv{opacity:1;transform:none;}
   <div class="row"><a class="btn" href="mailto:embajadores@gruporandazzo.com.ar?subject=Quiero%20sumar%20mi%20comercio%20al%20Programa%20de%20Embajadores">embajadores@gruporandazzo.com.ar</a><a class="btn ghost" href="tel:+542216206417">Tel. 221-6206417</a></div>
   <div class="contacto"><div>Contacto</div><b>Leandro Randazzo · Acuña Florencia</b></div>
 </div></section>
-<footer><div class="wrap"><img src="../logo.png" alt="Grupo Randazzo"><span>Programa de Embajadores · Grupo Randazzo · Viví la experiencia</span></div></footer>
+<footer><div class="wrap"><span class="lgx"><img src="../logo.png" alt="Grupo Randazzo"></span><span>Programa de Embajadores · Grupo Randazzo · Viví la experiencia</span></div></footer>
 
 <script>
 (function(){
@@ -431,7 +434,7 @@ html:not(.js) .rv{opacity:1;transform:none;}
     sel=i;tiles.forEach(function(t,k){t.classList.toggle('sel',k===i);});
     var me=i===0,name=me?(st.name||'Su comercio'):'Comercio aliado',ben=me?(st.ben||'[ BENEFICIO ]'):'[ BENEFICIO ]';
     var logo=me&&st.logo?'<img src="'+st.logo+'" alt="">':'<span>'+esc(me?(st.name||'TU LOGO'):'LOGO')+'</span>';
-    $('#scrDet').innerHTML='<div class="lg">'+logo+'</div><h4>'+esc(name)+'</h4><small>Comprá tu auto en Grupo Randazzo y llevate</small><div class="ben">'+esc(ben)+'</div><div class="go"><div class="qr">'+qr(1337+i*7)+'</div><span>Escaneá el QR y<br>un asesor te contacta</span></div>';
+    $('#scrDet').innerHTML='<div class="lg">'+logo+'</div><h4>'+esc(name)+'</h4><small>Si venís de parte de este comercio y comprás tu auto con Grupo Randazzo, el comercio te da</small><div class="ben">'+esc(ben)+'</div><div class="go"><div class="qr">'+qr(1337+i*7)+'</div><span>Pedí el QR en el comercio:<br>así te atiende un asesor<br>y se activa tu beneficio</span></div>';
   }
   setInterval(function(){if(!auto||!tiles.length)return;var p=$('#p3');if(!p||!p.classList.contains('on'))return;pick((sel+1)%tiles.length);},3200);
 
