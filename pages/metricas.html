@@ -661,31 +661,6 @@ CREATE POLICY "auth_all" ON emb_tramites FOR ALL TO authenticated USING (true) W
     <!-- NOVEDADES DEL DÍA -->
     <div data-v="dash" id="novedades"></div>
     <!-- KPIs -->
-    <!-- CONSULTAS INGRESADAS (filtro propio por fecha) -->
-    <div data-v="dash" class="cbox" id="cons-box" style="margin-bottom:12px;border-top:3px solid var(--lime)">
-      <div class="cbox-header"><div class="cbox-title">CONSULTAS INGRESADAS &mdash; REFERIDOS POR FECHA DE CONSULTA</div></div>
-      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:6px 0 14px">
-        <div class="cl-ctrl" id="consPer" style="margin:0"></div>
-        <span id="consCustom" style="display:none;align-items:center;gap:6px;font-size:10px;color:var(--muted)">
-          desde <input type="date" class="date-input" id="consFrom" onchange="paintConsultas()">
-          hasta <input type="date" class="date-input" id="consTo" onchange="paintConsultas()">
-        </span>
-        <span id="consRango" style="font-size:11px;color:var(--muted);margin-left:auto"></span>
-      </div>
-      <div style="display:grid;grid-template-columns:minmax(220px,1.1fr) 2fr;gap:18px;align-items:stretch" class="cons-grid">
-        <div style="background:rgba(214,255,82,.07);border:1px solid var(--border);padding:18px 20px;display:flex;flex-direction:column;justify-content:center">
-          <div style="font-size:11px;font-weight:700;letter-spacing:.08em;color:var(--muted)">CONSULTAS INGRESADAS</div>
-          <div id="consN" style="font-size:72px;line-height:1;font-weight:700;color:var(--lime);margin:6px 0">&mdash;</div>
-          <div id="consS" style="font-size:12px;color:var(--cream);line-height:1.6"></div>
-          <div id="consD" style="font-size:12px;margin-top:6px"></div>
-          <div id="consDiag" style="font-size:11px;color:var(--muted);margin-top:10px;line-height:1.55"></div>
-        </div>
-        <div class="ch" style="min-height:170px"><canvas id="cConsDia"></canvas></div>
-      </div>
-      <details open style="margin-top:12px"><summary style="cursor:pointer;font-size:12px;color:var(--muted)">Ver el detalle de las consultas del per&iacute;odo</summary>
-        <div style="overflow:auto;max-height:420px;margin-top:8px"><table class="mt" id="tCons"></table></div>
-      </details>
-    </div>
     <div data-v="dash" class="tot-box">
       <div class="tot-main"><div class="big-l">TOTAL DE EMBAJADORES</div><div class="big-v lime" id="bkTot">&mdash;</div><div class="big-s" id="bkTotS">registrados en el programa</div></div>
       <div class="tot-side"><div class="big-l">NUESTROS</div><div class="big-v2" id="bkEmp">&mdash;</div><div class="big-s">empleados del grupo</div></div>
@@ -801,6 +776,31 @@ CREATE POLICY "auth_all" ON emb_tramites FOR ALL TO authenticated USING (true) W
     </div>
     <!-- Estados por trámite -->
     <div data-v="est" id="estados-panel"></div>
+    <!-- CONSULTAS INGRESADAS (filtro propio por fecha) -->
+    <details data-v="dash" class="cbox" id="cons-box" style="margin:12px 0;border-top:3px solid var(--lime)" ontoggle="if(this.open){try{paintConsultas();}catch(e){}}">
+      <summary style="cursor:pointer;list-style:none"><div class="cbox-header" style="margin:0"><div class="cbox-title">CONSULTAS INGRESADAS &mdash; REFERIDOS POR FECHA DE CONSULTA <span style="color:var(--muted);font-weight:400">(tocá para desplegar)</span></div></div></summary>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:6px 0 14px">
+        <div class="cl-ctrl" id="consPer" style="margin:0"></div>
+        <span id="consCustom" style="display:none;align-items:center;gap:6px;font-size:10px;color:var(--muted)">
+          desde <input type="date" class="date-input" id="consFrom" onchange="paintConsultas()">
+          hasta <input type="date" class="date-input" id="consTo" onchange="paintConsultas()">
+        </span>
+        <span id="consRango" style="font-size:11px;color:var(--muted);margin-left:auto"></span>
+      </div>
+      <div style="display:grid;grid-template-columns:minmax(220px,1.1fr) 2fr;gap:18px;align-items:stretch" class="cons-grid">
+        <div style="background:rgba(214,255,82,.07);border:1px solid var(--border);padding:18px 20px;display:flex;flex-direction:column;justify-content:center">
+          <div style="font-size:11px;font-weight:700;letter-spacing:.08em;color:var(--muted)">CONSULTAS INGRESADAS</div>
+          <div id="consN" style="font-size:72px;line-height:1;font-weight:700;color:var(--lime);margin:6px 0">&mdash;</div>
+          <div id="consS" style="font-size:12px;color:var(--cream);line-height:1.6"></div>
+          <div id="consD" style="font-size:12px;margin-top:6px"></div>
+          <div id="consDiag" style="font-size:11px;color:var(--muted);margin-top:10px;line-height:1.55"></div>
+        </div>
+        <div class="ch" style="min-height:170px"><canvas id="cConsDia"></canvas></div>
+      </div>
+      <details open style="margin-top:12px"><summary style="cursor:pointer;font-size:12px;color:var(--muted)">Ver el detalle de las consultas del per&iacute;odo</summary>
+        <div style="overflow:auto;max-height:420px;margin-top:8px"><table class="mt" id="tCons"></table></div>
+      </details>
+    </details>
     <details data-v="dash" id="dash-more" class="dash-more"><summary>M&aacute;s detalle: ventas y control, gr&aacute;ficos por estado, tipo, sistema y team, evoluci&oacute;n</summary>
     <div data-v="dash" class="cbox" id="vk-box" style="margin-bottom:16px;">
       <div class="cbox-title">VENTAS Y CONTROL</div>
@@ -1321,9 +1321,12 @@ async function loadExtras(){
 // "17/7/2026" o "17/7/2026 10:32" → fecha (mediodía, hora Argentina)
 function parseFechaCarga(s){const m=String(s||'').match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})/);if(!m)return null;let y=+m[3];if(y<100)y+=2000;const d=new Date(Date.UTC(y,+m[2]-1,+m[1],15,0,0));return isNaN(d)?null:d;}
 async function syncRegistrados(rows){
-  if(!rows||!rows.length||!_sbOk)return;
+  const info={leidas:(rows&&rows.length)||0,nuevos:0,antes:0,despues:0,error:''};
+  if(!rows||!rows.length){info.error='no se subió el padrón';return info;}
+  if(!_sbOk){info.error='sin conexión a la base';return info;}
   try{
     await fetchRegistrados();
+    info.antes=_regDb.length;
     const ex={};_regDb.forEach(x=>ex[x.pkey]=1);
     const primera=_regDb.length===0;           // primera carga: todo es base, no hay "nuevos"
     const nuevos=rows.filter(r=>r['Pkey']&&!ex[r['Pkey']]).map(r=>({
@@ -1331,12 +1334,15 @@ async function syncRegistrados(rows){
       dni:(r['DNI']||'').trim(),tipo:regTipo(r['Tipo']),unidad:(r['unidad']||'').trim(),
       puesto:(r['puesto']||'').trim(),es_base:primera,
       primera_vez:(()=>{const d=parseFechaCarga(r['Fecha']);return d?d.toISOString():new Date().toISOString();})()}));
+    info.nuevos=nuevos.length;
     for(let i=0;i<nuevos.length;i+=200){
       const {error}=await _sb.from('emb_registrados').upsert(nuevos.slice(i,i+200),{onConflict:'pkey',ignoreDuplicates:true});
       if(error)throw error;
     }
     await fetchRegistrados();
-  }catch(e){console.warn('padron',e);}
+    info.despues=_regDb.length;
+  }catch(e){console.warn('padron',e);info.error=(e&&(e.message||e.details))||String(e);}
+  return info;
 }
 function regRange(per){   // lunes→domingo (solo para el resumen por semana)
   const now=new Date(),mon=mondayOf(now),next=new Date(mon);next.setDate(mon.getDate()+7);
@@ -1370,7 +1376,7 @@ function renderRegistro(){
   }
   paintTotal(window._lastK);
   const nu=regNuevos('per');
-  const bn=document.getElementById('bkNew');if(bn){bn.textContent='+'+nu.length;document.getElementById('bkNewS').textContent=regPerLabel();}
+  const bn=document.getElementById('bkNew');if(bn){bn.textContent='+'+nu.length;document.getElementById('bkNewS').textContent=regPerLabel()+' · esta semana: +'+regNuevos('week').length;}
   // agrupar por semana (lunes→domingo)
   const wks={};nu.forEach(r=>{const m=mondayOf(new Date(r.primera_vez)),k=m.getTime();(wks[k]=wks[k]||{m,rows:[]}).rows.push(r);});
   const keys=Object.keys(wks).sort((x,y)=>y-x);
@@ -1937,7 +1943,8 @@ async function _metProcess(){
   // Detectar novedades vs estado guardado en Supabase
   const novedades = await syncTramites(newPV, prevMap);
 
-  await syncRegistrados(MF.reg);
+  const _regInfo=await syncRegistrados(MF.reg);
+  window._regInfo=_regInfo;
   refreshDash();
   renderRegistro();
   renderNovedades(novedades);
@@ -1948,8 +1955,8 @@ async function _metProcess(){
     procMsg(`<b>Reporte procesado.</b> Preventas le&iacute;das: ${newPV.length}${fi.ok?` (a ${fi.ok} les complet&eacute; el ID por NRO TRAMITE)`:''}.`+
       (fi.falta.length?`<br><span style="color:#fbbf24">&#9888; ${fi.falta.length} filas sin ID quedaron afuera: subí también el Reporte Embajadores (el de ID) para incluirlas.</span>`:'')+
       `<br>Referidos nuevos: <b>${nn}</b> &middot; Cambios de estado/preventa/entrega: <b>${cc}</b>`+
-      `<br>Padr&oacute;n: ${(MF.reg||[]).length} filas le&iacute;das &middot; embajadores registrados ${_regAntes} &rarr; <b>${regDesp}</b>`+
-      (MF.reg?'':'<br><span style="color:#fbbf24">&#9888; No subiste el padr&oacute;n (Embajadores.xls): el total de embajadores no se actualiza.</span>'),false);
+      `<br>Padr&oacute;n: ${_regInfo.leidas} filas le&iacute;das &middot; nuevos detectados: <b>${_regInfo.nuevos}</b> &middot; registrados ${_regInfo.antes} &rarr; <b>${_regInfo.despues}</b>`+
+      (_regInfo.error?`<br><span style="color:#f87171">&#9888; Padr&oacute;n NO actualizado: ${_h(_regInfo.error)}</span>`:''),false);
   }catch(e){console.warn(e);}
   document.getElementById('met-dashboard').classList.add('vis');
   ['btnSaveCloud','btnSnap'].forEach(id=>document.getElementById(id).classList.add('vis'));
@@ -2032,7 +2039,22 @@ async function syncTramites(pvData, prevMap){
   return {nuevas, cambios, fecha:today};
 }
 
-function renderNovedades({nuevas=[], cambios=[], fecha=''}){
+/* Novedades del día: se guardan en el navegador y se acumulan durante todo el día (varias cargas el mismo día se suman). */
+function _novKey(){const d=new Date();return 'nov_'+d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();}
+function _novLoad(){try{return JSON.parse(localStorage.getItem(_novKey())||'null');}catch(e){return null;}}
+function _novSave(o){try{Object.keys(localStorage).filter(k=>/^nov_/.test(k)&&k!==_novKey()).forEach(k=>localStorage.removeItem(k));localStorage.setItem(_novKey(),JSON.stringify(o));}catch(e){}}
+function renderNovedades(nv){
+  nv=nv||{};
+  const prev=_novLoad()||{nuevas:[],cambios:[]};
+  const seenN=new Set(prev.nuevas.map(x=>String(x.id))),seenC=new Set(prev.cambios.map(x=>x.id+'|'+x.estadoNuevo));
+  const nuevas=prev.nuevas.concat((nv.nuevas||[]).filter(x=>!seenN.has(String(x.id))));
+  const cambios=prev.cambios.concat((nv.cambios||[]).filter(x=>!seenC.has(x.id+'|'+x.estadoNuevo)));
+  const fecha=nv.fecha||prev.fecha||new Date().toLocaleDateString('es-AR',{day:'2-digit',month:'2-digit',year:'numeric'});
+  _novSave({nuevas,cambios,fecha});
+  _renderNov({nuevas,cambios,fecha});
+}
+function novToggle(){window._novAll=!window._novAll;const o=_novLoad();if(o)_renderNov(o);}
+function _renderNov({nuevas=[], cambios=[], fecha=''}){
   const el=document.getElementById('novedades');
   if(!el) return;
   if(nuevas.length+cambios.length===0){el.style.display='none';return;}
@@ -2054,15 +2076,16 @@ function renderNovedades({nuevas=[], cambios=[], fecha=''}){
   let html=`<div class="nov-header">
     <span class="nov-header-title">📋 NOVEDADES DEL DÍA</span>
     <span class="nov-header-date">${fecha}</span>
+    <button class="btn-row" style="margin-left:auto" onclick="novToggle()">${window._novAll?'Ver menos':'Ver todas ('+(nuevas.length+cambios.length)+')'}</button>
   </div>`;
 
-  const MAX=8;
+  const MAX=window._novAll?9999:8;
   if(nuevas.length>0){
     html+=`<div class="nov-section"><div class="nov-section-title">NUEVAS CONSULTAS INGRESADAS <span class="nov-count">${nuevas.length}</span></div><div class="nov-list">`;
     nuevas.slice(0,MAX).forEach(r=>{
       html+=`<div class="nov-row"><span class="nov-name">${r.apellido}${r.nombre?' '+r.nombre:''}</span><span class="nov-emb">${r.embajador}</span>${estBadge(r.estado)}</div>`;
     });
-    if(nuevas.length>MAX) html+=`<div class="nov-more">…y ${nuevas.length-MAX} más</div>`;
+    if(nuevas.length>MAX) html+=`<div class="nov-more" style="cursor:pointer" onclick="novToggle()">…y ${nuevas.length-MAX} más &middot; ver todas</div>`;
     html+=`</div></div>`;
   }
 
@@ -2071,12 +2094,14 @@ function renderNovedades({nuevas=[], cambios=[], fecha=''}){
     cambios.slice(0,MAX).forEach(r=>{
       html+=`<div class="nov-row"><span class="nov-name">${r.apellido}${r.nombre?' '+r.nombre:''}</span><span class="nov-emb">${r.embajador}</span>${estBadge(r.estadoAnterior)}<span class="nov-arrow">→</span>${estBadge(r.estadoNuevo)}</div>`;
     });
-    if(cambios.length>MAX) html+=`<div class="nov-more">…y ${cambios.length-MAX} más</div>`;
+    if(cambios.length>MAX) html+=`<div class="nov-more" style="cursor:pointer" onclick="novToggle()">…y ${cambios.length-MAX} más &middot; ver todos</div>`;
     html+=`</div></div>`;
   }
 
   el.innerHTML=html;
+  el.style.maxHeight=window._novAll?'480px':'';el.style.overflow=window._novAll?'auto':'';
 }
+window.addEventListener('load',()=>{setTimeout(()=>{try{const o=_novLoad();if(o)_renderNov(o);}catch(e){}},800);});
 
 /* ════ ESTADOS PANEL ════ */
 const EST_LABEL={'Pres. vinculado':'Presupuesto vinculado (aún sin preventa)','Vinculado (DNI)':'Vinculado por DNI'};
