@@ -613,6 +613,7 @@ CREATE POLICY "auth_all" ON emb_tramites FOR ALL TO authenticated USING (true) W
       <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0114.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0020.49 15"/></svg>
       Procesar datos
     </button>
+    <div id="procInfo" style="display:none;flex-basis:100%;margin:8px 0;padding:10px 14px;border:1px solid var(--lime);border-radius:8px;font-size:12.5px;line-height:1.6;background:rgba(255,255,255,.03)"></div>
     <button class="btn-action btn-save-cloud" id="btnSaveCloud" onclick="saveToCloud()">
       <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 10h-1.26A8 8 0 109 20h9a5 5 0 000-10z"/></svg>
       Forzar guardado
@@ -1180,11 +1181,11 @@ function applyFilter(raw){
 }
 
 /* ════ CLEAN ════ */
-function cleanRef(rows){return rows.filter(r=>{const n=`${(r['NOMBRE']||'').trim()} ${(r['APELLIDO']||'').trim()}`;return !TEST.has(n)&&!EXCL.has(+r['ID']);}).map(r=>{const emb=(r['EMBAJADOR']||'').trim();const tipo=OV.has(emb)?'Empleado':(r['TIPO EMBAJADOR']?.trim()==='Cliente'?'Externo':(r['TIPO EMBAJADOR']?.trim()||'Empleado'));return {...r,_e:emb,_t:tipo,_op:OP_MAP[r['TIPO OPERACION']?.trim()]||r['TIPO OPERACION']?.trim()||'Sin definir',_tm:(r['PERFIL CRM']||'Sin asignar').trim()||'Sin asignar'};});}
+function cleanRef(rows){return rows.filter(r=>{const n=`${(r['NOMBRE']||'').trim()} ${(r['APELLIDO']||'').trim()}`;return +r['ID']>0&&!TEST.has(n)&&!EXCL.has(+r['ID']);}).map(r=>{const emb=(r['EMBAJADOR']||'').trim();const tipo=OV.has(emb)?'Empleado':(r['TIPO EMBAJADOR']?.trim()==='Cliente'?'Externo':(r['TIPO EMBAJADOR']?.trim()||'Empleado'));return {...r,_e:emb,_t:tipo,_op:OP_MAP[r['TIPO OPERACION']?.trim()]||r['TIPO OPERACION']?.trim()||'Sin definir',_tm:(r['PERFIL CRM']||'Sin asignar').trim()||'Sin asignar'};});}
 function cleanPV(rows){const _seen=new Set();
   // Un referido puede venir repetido (una fila por preventa). Se conserva la fila que TIENE fecha de entrega; si ninguna la tiene, la primera. (Antes se quedaba siempre con la primera y, si el reporte cambiaba el orden, se perdía la entrega.)
   const _best={};rows.forEach(r=>{const id=+r['ID'],c=_best[id];if(!c||(!String(c['FECHA ENTREGA']||'').trim()&&String(r['FECHA ENTREGA']||'').trim()))_best[id]=r;});
-  return rows.filter(r=>{const n=`${(r['NOMBRE']||'').trim()} ${(r['APELLIDO']||'').trim()}`;if(TEST.has(n)||DUP.has(+r['ID']))return false;const _id=+r['ID'];if(_seen.has(_id)||_best[_id]!==r)return false;_seen.add(_id);return true;}).map(r=>{const pv=(r['PREVENTA']||'').trim(),sis=(r['SISTEMA']||'').trim(),fe=(r['FECHA ENTREGA']||'').trim();return {...r,_v:!!(pv||sis||fe),_fe:fe,_sis:sis,_pv:pv,_e:(r['EMBAJADOR']||'').trim()};});}
+  return rows.filter(r=>{const n=`${(r['NOMBRE']||'').trim()} ${(r['APELLIDO']||'').trim()}`;if(TEST.has(n)||DUP.has(+r['ID'])||!(+r['ID']>0))return false;const _id=+r['ID'];if(_seen.has(_id)||_best[_id]!==r)return false;_seen.add(_id);return true;}).map(r=>{const pv=(r['PREVENTA']||'').trim(),sis=(r['SISTEMA']||'').trim(),fe=(r['FECHA ENTREGA']||'').trim();return {...r,_v:!!(pv||sis||fe),_fe:fe,_sis:sis,_pv:pv,_e:(r['EMBAJADOR']||'').trim()};});}
 
 /* ════ CALC KPIs ════ */
 function calcKPIs(ref,pv,reg){
@@ -1402,6 +1403,8 @@ function applyPvOv(pv){
     let sc=-1;
     if(cand._v&&cand._pv){                               // verificación: solo cuenta si coinciden al menos dos datos
       const conf=v&&v.estado==='confirmado'&&String(v.preventa||'').trim()===String(cand._pv).trim();
+      const rech=v&&v.estado==='rechazado'&&v.match_por==='Descartada a mano'&&String(v.preventa||'').trim()===String(cand._pv).trim();
+      if(rech)return {...r,_v:false,_vinc:false,_pv:'',_sis:'',_fe:'',_desc:true};
       if(conf)sc=900;
       else{
         if(PV_NOCUENTA.has(id))return {...r,_v:false,_pv:'',_sis:'',_fe:'',_dud:{pv:cand._pv,sis:cand._sis||r._sis||'',fe:cand._fe||r._fe||'',why:'Excluida a pedido: el DNI cargado por el embajador no es real (11111122) y no se pudo verificar la compra. Si es correcta, tocá "Es correcta".',b:null,vinc:!!cand._vinc}};
@@ -1423,6 +1426,12 @@ function applyPvOv(pv){
         why:w>=0?`Esa preventa ya está asociada a otro referido (${gan}), que coincide mejor. Una preventa pertenece a un solo cliente.`:`La preventa figura en ${ix.length} referidos y no se puede determinar cuál es el correcto. Confirmá el que corresponde.`}};});
   });
   return out;
+}
+async function discardPv(id,pv){
+  if(!confirm(`¿Descartar la preventa ${pv} de este referido (ID ${id})? Deja de figurar como dudosa y no se cuenta. Se puede revertir desde Cruce > Rechazados.`))return;
+  const o={referido_id:id,preventa:pv,pv_fecha:'',pv_vendedor:'',pv_tipo:'',pv_empresa:'',match_por:'Descartada a mano',confianza:'alta',estado:'rechazado'};
+  try{if(_sbOk)await _upsertChunks('emb_pv_vinculos',[o],'referido_id');}catch(e){alert('No se pudo guardar: '+((e&&e.message)||e));return;}
+  _vinc[id]=o;try{refreshDash();}catch(e){}
 }
 async function confirmPv(id,pv){
   if(!confirm(`¿Confirmás que la preventa ${pv} corresponde a este referido (ID ${id})? A partir de ahora se va a contar.`))return;
@@ -1850,7 +1859,43 @@ function paintCruce(){
 }
 
 /* ════ PROCESS ════ */
+/* El reporte de preventas puede venir SIN columna ID (pasó con el reporte 46). Se completa cruzando NRO TRAMITE CRM contra el reporte de embajadores, lo ya guardado y lo que la página tiene en memoria. */
+async function fillIds(rows){
+  const nk=v=>String(v==null?'':v).trim().replace(/\.0+$/,'');
+  const nm=v=>String(v==null?'':v).trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\s+/g,' ');
+  const mapN={},mapK={};
+  const addN=(n,id)=>{n=nk(n);id=+id;if(n&&n!=='-1'&&id>0&&!mapN[n])mapN[n]=id;};
+  const keyOf=r=>nm(r['NOMBRE'])+'|'+nm(r['APELLIDO'])+'|'+String(r['FECHA CONSULTA']||'').trim();
+  const addK=r=>{const id=+r['ID'];if(id>0&&r['FECHA CONSULTA']){const k=keyOf(r);if(!mapK[k])mapK[k]=id;}};
+  (MF.ref||[]).forEach(r=>{addN(r['NRO TRAMITE CRM'],r['ID']);addK(r);});
+  try{Object.keys(_ident||{}).forEach(id=>addN((_ident[id]||{}).nro_crm,id));}catch(e){}
+  const mem=(window._rawKPI&&window._rawKPI._pv)||[];
+  mem.forEach(r=>{addN(r['NRO TRAMITE CRM'],r['ID']);addK(r);});
+  if(_sbOk){try{   // último dataset guardado en la nube: trae ID + nombre + fecha de consulta de lo ya cargado
+    const {data:snap}=await _sb.from('emb_dataset').select('*').order('created_at',{ascending:false}).limit(1);
+    if(snap&&snap.length)(snap[0].pv_data||[]).map(pvFromCloud).forEach(addK);
+  }catch(e){console.warn('fillIds cloud',e);}}
+  try{(_tramites||[]).forEach(t=>{if(t&&t.id&&t.nombre&&t.fc_consulta)addK({ID:t.id,NOMBRE:t.nombre,APELLIDO:t.apellido,'FECHA CONSULTA':t.fc_consulta});});}catch(e){}
+  let ok=0,ya=0,falta=[];const out=[];
+  rows.forEach(r=>{
+    if(+r['ID']>0){ya++;out.push(r);return;}
+    const id=mapN[nk(r['NRO TRAMITE CRM'])]||mapK[keyOf(r)];
+    if(id){r['ID']=String(id);ok++;out.push(r);}else falta.push(r);
+  });
+  return {rows:out,ok,ya,falta};
+}
+function procMsg(html,err){const el=document.getElementById('procInfo');if(!el)return;el.style.display='block';el.style.borderColor=err?'#f87171':'var(--lime)';el.innerHTML=html;}
 async function metProcess(){
+  try{await _metProcess();}catch(e){console.error(e);procMsg('<b style="color:#f87171">Error al procesar:</b> '+_h((e&&e.message)||String(e))+'<br>Los datos NO se actualizaron. Avisame con una captura de este mensaje.',true);}
+}
+async function _metProcess(){
+  const _regAntes=(typeof _regDb!=='undefined'&&_regDb&&_regDb.length)||0;
+  if(MF.pv){
+    const _fi=await fillIds(MF.pv);
+    window._fiInfo=_fi;
+    if(!_fi.rows.length){procMsg('<b style="color:#f87171">El reporte de preventas no tiene columna ID y no pude asociar ning&uacute;n tr&aacute;mite.</b><br>Sub&iacute; tambi&eacute;n el <b>Reporte Embajadores</b> (el que trae ID y NRO TRAMITE CRM) en la otra tarjeta y volv&eacute; a procesar.',true);return;}
+    MF.pv=_fi.rows;
+  }
   if(!MF.pv){   // solo preventas vinculadas y/o leads: se cruzan contra los referidos que ya tiene la página
     const base=(window._rawKPI&&window._rawKPI._pv)||[];
     if(!base.length){alert('La página todavía no tiene referidos cargados. Subí una vez el reporte de referidos.');return;}
@@ -1896,6 +1941,16 @@ async function metProcess(){
   refreshDash();
   renderRegistro();
   renderNovedades(novedades);
+  try{
+    const fi=window._fiInfo||{ok:0,ya:newPV.length,falta:[]};
+    const regDesp=(typeof _regDb!=='undefined'&&_regDb&&_regDb.length)||0;
+    const nn=novedades&&novedades.nuevas?novedades.nuevas.length:'?',cc=novedades&&novedades.cambios?novedades.cambios.length:'?';
+    procMsg(`<b>Reporte procesado.</b> Preventas le&iacute;das: ${newPV.length}${fi.ok?` (a ${fi.ok} les complet&eacute; el ID por NRO TRAMITE)`:''}.`+
+      (fi.falta.length?`<br><span style="color:#fbbf24">&#9888; ${fi.falta.length} filas sin ID quedaron afuera: subí también el Reporte Embajadores (el de ID) para incluirlas.</span>`:'')+
+      `<br>Referidos nuevos: <b>${nn}</b> &middot; Cambios de estado/preventa/entrega: <b>${cc}</b>`+
+      `<br>Padr&oacute;n: ${(MF.reg||[]).length} filas le&iacute;das &middot; embajadores registrados ${_regAntes} &rarr; <b>${regDesp}</b>`+
+      (MF.reg?'':'<br><span style="color:#fbbf24">&#9888; No subiste el padr&oacute;n (Embajadores.xls): el total de embajadores no se actualiza.</span>'),false);
+  }catch(e){console.warn(e);}
   document.getElementById('met-dashboard').classList.add('vis');
   ['btnSaveCloud','btnSnap'].forEach(id=>document.getElementById(id).classList.add('vis'));
   document.getElementById('met-dashboard').scrollIntoView({behavior:'smooth',block:'start'});
@@ -2405,7 +2460,7 @@ function paintPrevDet(){
     <div style="font-weight:800;color:#f87171;font-size:13px;letter-spacing:.04em">&#9888; ${dud.length} PREVENTA${dud.length>1?'S':''} CON V&Iacute;NCULO DUDOSO &mdash; NO EST&Aacute;N SUMADAS EN EL CONTEO, LAS ENTREGAS NI LOS PAGOS <button class="btn-add" style="margin-left:10px" onclick="exportPrevDet()">&#11015; Descargar Excel</button></div>
     <div style="font-size:12px;color:var(--muted);line-height:1.6;margin:4px 0 10px">El sistema solo da por buena una preventa cuando coinciden <b style="color:var(--cream)">al menos dos datos</b> (DNI + nombre, o nombre + tel&eacute;fono/mail, etc.). El DNI solo no alcanza. Estas no lo cumplen, as&iacute; que quedan afuera hasta que alguien las confirme. Si alguna es correcta (por ejemplo compr&oacute; el c&oacute;nyuge), toc&aacute; <b>Es correcta</b> y pasa a contarse.</div>
     <div style="overflow:auto;max-height:340px"><table class="mt"><tr><th>N&ordm; tr&aacute;mite</th><th>Referido</th><th>DNI referido</th><th>Embajador</th><th>Preventa</th><th>Comprador que figura</th><th>Motivo</th><th></th></tr>`+
-    dud.map(d=>`<tr><td style="font-weight:700;white-space:nowrap">${d.nro?_h(d.nro):'&mdash;'}</td><td class="name">${_h(d.ref)}</td><td>${_h(d.dni||'—')}</td><td>${_h(d.emb)}</td><td style="font-weight:700">${_h(d.pv)}${d.vinc?'<div style="font-size:10px;color:var(--muted)">sugerida por el cruce</div>':''}</td><td>${d.b?_h(d.b.n)+(d.b.d?'<div style="font-size:11px;color:var(--muted)">DNI '+_h(d.b.d)+(d.b.c?' &middot; c&oacute;nyuge '+_h(d.b.c):'')+'</div>':''):'—'}</td><td style="color:#f87171;font-size:12px">${_h(d.why)}${d.paid?'<div style="color:var(--amber)">&#9888; ya figura PAGADA</div>':''}</td><td><button class="btn-row btn-mark-paid" onclick="confirmPv(${d.id},'${esc(d.pv)}')">Es correcta</button></td></tr>`).join('')+
+    dud.map(d=>`<tr><td style="font-weight:700;white-space:nowrap">${d.nro?_h(d.nro):'&mdash;'}</td><td class="name">${_h(d.ref)}</td><td>${_h(d.dni||'—')}</td><td>${_h(d.emb)}</td><td style="font-weight:700">${_h(d.pv)}${d.vinc?'<div style="font-size:10px;color:var(--muted)">sugerida por el cruce</div>':''}</td><td>${d.b?_h(d.b.n)+(d.b.d?'<div style="font-size:11px;color:var(--muted)">DNI '+_h(d.b.d)+(d.b.c?' &middot; c&oacute;nyuge '+_h(d.b.c):'')+'</div>':''):'—'}</td><td style="color:#f87171;font-size:12px">${_h(d.why)}${d.paid?'<div style="color:var(--amber)">&#9888; ya figura PAGADA</div>':''}</td><td style="white-space:nowrap"><button class="btn-row btn-mark-paid" onclick="confirmPv(${d.id},'${esc(d.pv)}')">Es correcta</button> <button class="btn-row" style="color:#f87171;border-color:#f87171" onclick="discardPv(${d.id},'${esc(d.pv)}')">Descartar</button></td></tr>`).join('')+
     `</table></div></div>`:'';
   const nPaid=cnt('paid'),nPend=cnt('pend');
   const hadFocus=document.activeElement&&document.activeElement.id==='prevQ';
