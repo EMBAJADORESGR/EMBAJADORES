@@ -2047,6 +2047,13 @@ function renderNovedades(nv){
   nv=nv||{};
   const prev=_novLoad()||{nuevas:[],cambios:[]};
   const seenN=new Set(prev.nuevas.map(x=>String(x.id))),seenC=new Set(prev.cambios.map(x=>x.id+'|'+x.estadoNuevo));
+  // Además de lo detectado al cargar, se listan SIEMPRE las consultas de hoy y ayer que tiene la página (así no se pierde nada si ya se había cargado antes)
+  const _der=[];
+  try{const t0=new Date();t0.setHours(0,0,0,0);const y0=t0.getTime()-864e5;
+    ((window._rawKPI&&window._rawKPI._pv)||[]).forEach(r=>{const d=parseDate(r['FECHA CONSULTA']);if(!d||isNaN(d))return;const ts=d.getTime();if(ts<y0||ts>=t0.getTime()+864e5)return;if(+r['ID']<=0||isNaN(+r['ID']))return;
+      _der.push({id:+r['ID'],nombre:(r['NOMBRE']||'').trim(),apellido:(r['APELLIDO']||'').trim(),embajador:r._e||'',estado:r['Estado']||'Sin estado',fc:r['FECHA CONSULTA']||'',_ts:ts});});}catch(e){}
+  _der.sort((a,b)=>b._ts-a._ts);
+  _der.forEach(x=>{if(!seenN.has(String(x.id)))seenN.add(String(x.id)),prev.nuevas.push(x);});
   const nuevas=prev.nuevas.concat((nv.nuevas||[]).filter(x=>!seenN.has(String(x.id))));
   const cambios=prev.cambios.concat((nv.cambios||[]).filter(x=>!seenC.has(x.id+'|'+x.estadoNuevo)));
   const fecha=nv.fecha||prev.fecha||new Date().toLocaleDateString('es-AR',{day:'2-digit',month:'2-digit',year:'numeric'});
@@ -2057,7 +2064,6 @@ function novToggle(){window._novAll=!window._novAll;const o=_novLoad();if(o)_ren
 function _renderNov({nuevas=[], cambios=[], fecha=''}){
   const el=document.getElementById('novedades');
   if(!el) return;
-  if(nuevas.length+cambios.length===0){el.style.display='none';return;}
   el.style.display='block';
 
   const estBadge=est=>{
@@ -2080,8 +2086,9 @@ function _renderNov({nuevas=[], cambios=[], fecha=''}){
   </div>`;
 
   const MAX=window._novAll?9999:8;
+  if(nuevas.length+cambios.length===0)html+=`<div class="nov-section"><div class="nov-section-title" style="color:var(--muted)">Sin novedades registradas hoy. Cuando cargues reportes con consultas nuevas o cambios de estado van a aparecer acá y se quedan todo el día.</div></div>`;
   if(nuevas.length>0){
-    html+=`<div class="nov-section"><div class="nov-section-title">NUEVAS CONSULTAS INGRESADAS <span class="nov-count">${nuevas.length}</span></div><div class="nov-list">`;
+    html+=`<div class="nov-section"><div class="nov-section-title">NUEVAS CONSULTAS (HOY Y AYER) <span class="nov-count">${nuevas.length}</span></div><div class="nov-list">`;
     nuevas.slice(0,MAX).forEach(r=>{
       html+=`<div class="nov-row"><span class="nov-name">${r.apellido}${r.nombre?' '+r.nombre:''}</span><span class="nov-emb">${r.embajador}</span>${estBadge(r.estado)}</div>`;
     });
@@ -2101,7 +2108,8 @@ function _renderNov({nuevas=[], cambios=[], fecha=''}){
   el.innerHTML=html;
   el.style.maxHeight=window._novAll?'480px':'';el.style.overflow=window._novAll?'auto':'';
 }
-window.addEventListener('load',()=>{setTimeout(()=>{try{const o=_novLoad();if(o)_renderNov(o);}catch(e){}},800);});
+window.addEventListener('load',()=>{setTimeout(()=>{try{renderNovedades({});}catch(e){}},800);});
+(function(){const _rd0=refreshDash;refreshDash=function(){const r=_rd0.apply(this,arguments);try{if(window._rawKPI)renderNovedades({});}catch(e){}return r;};})();
 
 /* ════ ESTADOS PANEL ════ */
 const EST_LABEL={'Pres. vinculado':'Presupuesto vinculado (aún sin preventa)','Vinculado (DNI)':'Vinculado por DNI'};
