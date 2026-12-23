@@ -1496,7 +1496,24 @@ function buildResumen(){
       const man=n(k.totalEnt)-n(k.entSis);
       return {tot:gv.length,emp:emp,ext:gv.length-emp,nuevos:nu.length,nuevosSem:nuS.length,nuevos7:nu.filter(r=>new Date(r.primera_vez)>=d7).length,nuevos30:nu.filter(r=>new Date(r.primera_vez)>=d30).length,
         act:{A:n(k.totalEmb),E:n(k.empEmb),X:n(k.extEmb),M:n(k.emb2),R:n(k.total)},
-        emb:{emb:n(k.totalEmb),ref:n(k.totalPV||k.total),refEmp:n(k.refEmp),refExt:n(k.refExt),vinc:n(k.vinc),man:man,prev:n(k.vinc)+man,ent:n(k.totalEnt),entSis:n(k.entSis),vsf:n(k.vincSF),dudosas:((k.dudosas||k.revisar)||[]).length}};})()};
+        emb:{emb:n(k.totalEmb),ref:n(k.totalPV||k.total),refEmp:n(k.refEmp),refExt:n(k.refExt),vinc:n(k.vinc),man:man,prev:n(k.vinc)+man,ent:n(k.totalEnt),entSis:n(k.entSis),vsf:n(k.vincSF),dudosas:((k.dudosas||k.revisar)||[]).length}};})(),
+    meses:(function(){          // lo mismo que el dashboard con el filtro de período = cada mes (últimos 12), misma regla que applyFilter
+      const out={},sv=[window._entRg,window._entFull],n=v=>(!isNaN(v)&&v!==undefined&&v!==null)?v:0;
+      try{
+        for(let i=0;i<12;i++){
+          const from=new Date(now.getFullYear(),now.getMonth()-i,1),to=new Date(now.getFullYear(),now.getMonth()-i+1,1);
+          const inR=r=>{const d=parseDate(r['FECHA CONSULTA']);return !d||(d>=from&&d<to);};
+          const inD=d=>d>=from&&d<to;
+          const fR=raw._ref.filter(inR),fP=raw._pv.filter(r=>{const pd=pvDateOf(r);return pd?inD(pd):inR(r);});
+          window._entFull=raw._pv;window._entRg=[from,to];
+          const km=calcKPIs(fR,fP,raw._reg),man=n(km.totalEnt)-n(km.entSis);
+          out[_ymd(from).slice(0,7)]={nuevos:reg.filter(r=>!r.es_base&&r.primera_vez&&new Date(r.primera_vez)>=from&&new Date(r.primera_vez)<to).length,
+            pagadas:n(km.pagados),montoPend:n(km.montoPend),
+            act:{A:n(km.totalEmb),E:n(km.empEmb),X:n(km.extEmb),M:n(km.emb2),R:n(km.total)},
+            emb:{emb:n(km.totalEmb),ref:n(km.totalPV||km.total),refEmp:n(km.refEmp),refExt:n(km.refExt),vinc:n(km.vinc),man:man,prev:n(km.vinc)+man,ent:n(km.totalEnt),entSis:n(km.entSis),vsf:n(km.vincSF),dudosas:((km.dudosas||km.revisar)||[]).length}};
+        }
+      }finally{window._entRg=sv[0];window._entFull=sv[1];}
+      return out;})()};
 }
 let _resTm=null,_resLast='';
 function schedResumen(){clearTimeout(_resTm);_resTm=setTimeout(publishResumen,4000);}
