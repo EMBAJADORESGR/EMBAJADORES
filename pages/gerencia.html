@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Programa de Embajadores — Tablero de gerencia</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+:root{--bg:#000;--card:#0f1110;--line:rgba(255,255,255,.10);--txt:#fff;--mut:#9aa09b;--lime:#D6FF52;--l10:rgba(214,255,82,.10);--l30:rgba(214,255,82,.30);--amb:#f5b942}
+*{box-sizing:border-box}html{overflow-x:hidden}
+body{margin:0;background:var(--bg);color:var(--txt);font-family:"DIN Next LT Pro","DIN Next",Arial,Helvetica,sans-serif;-webkit-font-smoothing:antialiased}
+.wrap{padding:28px clamp(16px,3vw,40px) 48px}
+header{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:26px;padding-bottom:18px;border-bottom:1px solid var(--line)}
+h1{margin:0;font-size:clamp(22px,3vw,34px);font-weight:800;letter-spacing:.5px;text-transform:uppercase}
+h1 span{color:var(--lime)}
+.sub{color:var(--mut);font-size:13px;margin-top:6px}
+.stamp{font-size:12px;color:var(--mut);text-align:right;line-height:1.6}
+.stamp b{color:var(--lime);font-weight:700}
+.sec{font-size:12px;letter-spacing:3px;color:var(--lime);font-weight:700;margin:30px 0 12px;text-transform:uppercase}
+.kpis{display:grid;grid-template-columns:repeat(6,1fr);gap:12px}
+.k{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px 16px 14px;position:relative;overflow:hidden}
+.k:before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--lime)}
+.k .l{font-size:11px;letter-spacing:1.5px;color:var(--mut);text-transform:uppercase;font-weight:700;min-height:28px}
+.k .v{font-size:clamp(30px,3.2vw,44px);font-weight:800;margin:6px 0 4px;line-height:1}
+.k .s{font-size:12px;color:var(--mut);line-height:1.45}
+.k .s b{color:var(--txt)}
+.up{color:var(--lime)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.box{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:18px}
+.box h3{margin:0 0 4px;font-size:14px;letter-spacing:1px;text-transform:uppercase}
+.box p.d{margin:0 0 12px;color:var(--mut);font-size:12px;line-height:1.5}
+.ch{position:relative;height:250px}
+.fun{display:flex;align-items:stretch;gap:0;margin-top:4px}
+.fs{flex:1;padding:14px 16px;background:var(--l10);border:1px solid var(--l30);position:relative;margin-right:-1px}
+.fs:first-child{border-radius:10px 0 0 10px}.fs:last-child{border-radius:0 10px 10px 0}
+.fs .n{font-size:clamp(28px,3vw,40px);font-weight:800}
+.fs .t{font-size:11px;letter-spacing:1.5px;color:var(--mut);text-transform:uppercase;font-weight:700}
+.fs .c{font-size:12px;color:var(--lime);margin-top:4px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+td{padding:9px 0;border-bottom:1px solid var(--line)}td:last-child{text-align:right;font-weight:700}
+tr.tot td{border-bottom:0;color:var(--lime);font-size:15px;padding-top:12px}
+.note{margin-top:12px;font-size:12px;color:var(--mut);line-height:1.55}
+.warn{border:1px solid rgba(245,185,66,.4);background:rgba(245,185,66,.08);color:var(--amb);border-radius:8px;padding:12px 14px;font-size:13px;line-height:1.55;margin-bottom:16px}
+#msg{display:none}
+footer{margin-top:34px;color:var(--mut);font-size:11px;line-height:1.6;border-top:1px solid var(--line);padding-top:14px}
+@media(max-width:1200px){.kpis{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:760px){.kpis{grid-template-columns:repeat(2,1fr)}.grid2,.grid3{grid-template-columns:1fr}.fun{flex-direction:column}.fs{margin:0 0 -1px!important;border-radius:0!important}.fs:first-child{border-radius:10px 10px 0 0!important}.fs:last-child{border-radius:0 0 10px 10px!important}.stamp{text-align:left}}
+</style></head><body>
+<div class="wrap">
+<header>
+  <div><h1>Programa de <span>Embajadores</span></h1><div class="sub">Tablero de gerencia · cómo vamos hoy</div></div>
+  <div class="stamp" id="stamp">Cargando…</div>
+</header>
+<div id="msg" class="warn"></div>
+<div id="app" style="display:none">
+
+<div class="sec">Indicadores principales</div>
+<div class="kpis">
+  <div class="k"><div class="l">Embajadores registrados</div><div class="v" id="k-reg">–</div><div class="s" id="k-reg-s"></div></div>
+  <div class="k"><div class="l">Embajadores activos</div><div class="v" id="k-act">–</div><div class="s" id="k-act-s"></div></div>
+  <div class="k"><div class="l">Preventas</div><div class="v" id="k-pv">–</div><div class="s" id="k-pv-s"></div></div>
+  <div class="k"><div class="l">Entregas</div><div class="v" id="k-ent">–</div><div class="s" id="k-ent-s"></div></div>
+  <div class="k"><div class="l">Refirieron esta semana</div><div class="v" id="k-sem">–</div><div class="s" id="k-sem-s"></div></div>
+  <div class="k"><div class="l">Inscriptos nuevos · 30 días</div><div class="v" id="k-new">–</div><div class="s" id="k-new-s"></div></div>
+</div>
+
+<div class="sec">Del referido a la entrega</div>
+<div class="fun" id="fun"></div>
+
+<div class="sec">Evolución semanal</div>
+<div class="grid2">
+  <div class="box"><h3>Personas que refirieron, por semana</h3><p class="d">Embajadores distintos que cargaron al menos un referido en la semana (lunes a domingo), y cantidad de referidos recibidos.</p><div class="ch"><canvas id="c-ref"></canvas></div></div>
+  <div class="box"><h3>Inscriptos nuevos, por semana</h3><p class="d">Personas que se registraron como embajadores en cada semana (según la fecha de carga del padrón).</p><div class="ch"><canvas id="c-new"></canvas></div></div>
+</div>
+<div class="grid2" style="margin-top:12px">
+  <div class="box"><h3>Entregas por semana</h3><p class="d">Entregas por fecha de entrega, incluidas las cargadas a mano.</p><div class="ch"><canvas id="c-ent"></canvas></div></div>
+  <div class="box"><h3>Evolución acumulada</h3><p class="d">Registrados, preventas y entregas a lo largo del tiempo (una foto por día que se actualizó el tablero).</p><div class="ch"><canvas id="c-hist"></canvas></div><div class="note" id="hist-note"></div></div>
+</div>
+
+<div class="sec">Control de entregas</div>
+<div class="grid2">
+  <div class="box"><h3>Cómo se llega al número de entregas</h3>
+    <p class="d">Una entrega es un referido con preventa vinculada y fecha de entrega. Cada preventa se cuenta una sola vez y se excluyen pruebas, trámites sin CRM y vínculos dudosos.</p>
+    <table id="t-ent"></table>
+  </div>
+  <div class="box"><h3>Qué quedó afuera y por qué</h3>
+    <p class="d">Para que el número sea confiable, estos casos no se suman hasta que se confirmen.</p>
+    <table id="t-out"></table>
+    <div class="note" id="out-note"></div>
+  </div>
+</div>
+
+<footer>Los números salen de la misma base que la página de métricas del programa (reporte de Preventas de Celer, padrón de embajadores y cargas manuales). Se actualizan cada vez que se procesan los reportes. "Activos" = embajadores que cargaron al menos un referido en los últimos 30 días.</footer>
+</div></div>
+
+<script>
+/* ═══ CONFIGURACIÓN ═══
+   Si esta página corre dentro de la misma app que la de métricas, usa su conexión (_sb) y no hay que tocar nada.
+   Si la abrís suelta, completá estas dos líneas con los mismos datos de Supabase que usa la página de métricas. */
+const SB_URL='', SB_KEY='';
+
+const N=v=>(v==null||isNaN(v))?'–':Number(v).toLocaleString('es-AR');
+const P=(a,b)=>b>0?Math.round(a*100/b)+'%':'–';
+const $=id=>document.getElementById(id);
+const fm=d=>{const x=new Date(d+'T12:00:00');return x.toLocaleDateString('es-AR',{day:'2-digit',month:'2-digit'});};
+function msg(t){const m=$('msg');m.style.display='block';m.innerHTML=t;}
+
+async function getClient(){
+  if(typeof _sbReady!=='undefined'){try{await _sbReady;}catch(e){}}
+  if(typeof _sb!=='undefined'&&_sb)return _sb;
+  if(SB_URL&&SB_KEY&&window.supabase)return window.supabase.createClient(SB_URL,SB_KEY);
+  return null;
+}
+async function load(){
+  if(/[?&]demo=1/.test(location.search)){msg('<b>VISTA DE EJEMPLO.</b> Estos números son inventados, solo sirven para ver el diseño.');return {last:DEMO,hist:DEMO_H};}
+  const sb=await getClient();
+  if(!sb){msg('<b>Falta conectar la base.</b> Completá <code>SB_URL</code> y <code>SB_KEY</code> al inicio del script con los mismos datos que usa la página de métricas, o abrí este tablero dentro de la app.');return null;}
+  const {data,error}=await sb.from('emb_resumen').select('dia,datos,actualizado').order('dia',{ascending:false}).limit(120);
+  if(error){msg('<b>No se pudo leer el resumen.</b> Corré <code>supabase_resumen_gerencia.sql</code> en Supabase y abrí la página de métricas una vez para que se genere el primer resumen. ('+(error.message||error)+')');return null;}
+  if(!data||!data.length){msg('<b>Todavía no hay resumen guardado.</b> Abrí la página de métricas (con datos cargados) una vez y volvé a esta página.');return null;}
+  return {last:data[0],hist:data.slice().reverse()};
+}
+
+let CH={};
+function chart(id,cfg){if(!window.Chart)return;if(CH[id])CH[id].destroy();
+  Chart.defaults.color='#9aa09b';Chart.defaults.font.family='Arial,Helvetica,sans-serif';
+  CH[id]=new Chart($(id),cfg);}
+const AX={grid:{color:'rgba(255,255,255,.07)'},ticks:{precision:0}};
+const LIME='#D6FF52',WHT='#ffffff',GRY='#6b716c';
+
+function render(R){
+  const d=R.last.datos,e=d.embajadores,r=d.referidos,p=d.preventas,n=d.entregas,s=d.semanas||[];
+  const cur=s[s.length-1]||{};
+  $('stamp').innerHTML='Actualizado: <b>'+new Date(R.last.actualizado||d.generado).toLocaleString('es-AR',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'})+'</b><br>Semana en curso desde el '+(cur.lunes?fm(cur.lunes):'–');
+  $('k-reg').textContent=N(e.unicos);
+  $('k-reg-s').innerHTML=N(e.empleados)+' empleados · '+N(e.externos)+' clientes/empresas'+(e.filas!==e.unicos?'<br>'+N(e.filas-e.unicos)+' repetidos no se cuentan':'');
+  $('k-act').textContent=N(e.activos30);
+  $('k-act-s').innerHTML='refirieron en los últimos 30 días<br><b>'+P(e.activos30,e.unicos)+'</b> del total · '+N(e.conReferido)+' refirieron alguna vez';
+  $('k-pv').textContent=N(p.vinculadas);
+  $('k-pv-s').innerHTML='de '+N(r.total)+' referidos (<b>'+P(p.vinculadas,r.total)+'</b>)<br>'+N(p.sinEntrega)+' esperan entrega';
+  $('k-ent').textContent=N(n.total);
+  $('k-ent-s').innerHTML='<b>'+P(n.total,p.vinculadas)+'</b> de las preventas<br>'+N(n.pagadas)+' ya pagadas · '+N(n.total-n.pagadas)+' por pagar';
+  $('k-sem').textContent=N(cur.referidores||0);
+  const prev=s[s.length-2];
+  $('k-sem-s').innerHTML=N(cur.referidos||0)+' referidos nuevos'+(prev?'<br>semana anterior: <b>'+N(prev.referidores)+'</b> personas':'');
+  $('k-new').textContent=N(e.nuevos30);
+  $('k-new-s').innerHTML=N(e.nuevos7)+' en los últimos 7 días';
+
+  $('fun').innerHTML=[['Referidos',r.total,'cargados en el CRM'],['Preventas',p.vinculadas,P(p.vinculadas,r.total)+' de los referidos'],['Entregas',n.total,P(n.total,p.vinculadas)+' de las preventas ('+P(n.total,r.total)+' de los referidos)']]
+    .map(x=>'<div class="fs"><div class="t">'+x[0]+'</div><div class="n">'+N(x[1])+'</div><div class="c">'+x[2]+'</div></div>').join('');
+
+  const lab=s.map(x=>fm(x.lunes));
+  chart('c-ref',{type:'bar',data:{labels:lab,datasets:[{label:'Personas que refirieron',data:s.map(x=>x.referidores),backgroundColor:LIME,borderRadius:3},{label:'Referidos recibidos',data:s.map(x=>x.referidos),backgroundColor:GRY,borderRadius:3}]},options:{maintainAspectRatio:false,scales:{x:{grid:{display:false}},y:AX},plugins:{legend:{position:'bottom'}}}});
+  chart('c-new',{type:'bar',data:{labels:lab,datasets:[{label:'Inscriptos nuevos',data:s.map(x=>x.nuevos),backgroundColor:LIME,borderRadius:3}]},options:{maintainAspectRatio:false,scales:{x:{grid:{display:false}},y:AX},plugins:{legend:{display:false}}}});
+  chart('c-ent',{type:'bar',data:{labels:lab,datasets:[{label:'Entregas',data:s.map(x=>x.entregas),backgroundColor:WHT,borderRadius:3}]},options:{maintainAspectRatio:false,scales:{x:{grid:{display:false}},y:AX},plugins:{legend:{display:false}}}});
+  const H=R.hist.filter(h=>h.datos&&h.datos.embajadores);
+  chart('c-hist',{type:'line',data:{labels:H.map(h=>fm(h.dia)),datasets:[
+    {label:'Registrados',data:H.map(h=>h.datos.embajadores.unicos),borderColor:LIME,backgroundColor:LIME,tension:.25,pointRadius:H.length>20?0:3,yAxisID:'y'},
+    {label:'Preventas',data:H.map(h=>h.datos.preventas.vinculadas),borderColor:WHT,backgroundColor:WHT,tension:.25,pointRadius:H.length>20?0:3,yAxisID:'y2'},
+    {label:'Entregas',data:H.map(h=>h.datos.entregas.total),borderColor:'#f5b942',backgroundColor:'#f5b942',tension:.25,pointRadius:H.length>20?0:3,yAxisID:'y2'}]},
+    options:{maintainAspectRatio:false,scales:{x:{grid:{display:false}},y:{...AX,position:'left',title:{display:true,text:'Registrados'}},y2:{...AX,position:'right',grid:{display:false},title:{display:true,text:'Preventas / entregas'}}},plugins:{legend:{position:'bottom'}}}});
+  $('hist-note').textContent=H.length<3?'El historial recién empieza: se va completando un punto por día en que se actualiza el tablero.':'';
+
+  const row=(a,b,c)=>'<tr'+(c?' class="tot"':'')+'><td>'+a+'</td><td>'+b+'</td></tr>';
+  $('t-ent').innerHTML=row('Entregas según el reporte de Preventas',N(n.delReporte))+row('+ Entregas cargadas a mano',N(n.manuales))+row('Total de entregas',N(n.total),1)+row('Preventas sin entrega todavía',N(p.sinEntrega))+row('Entregas con beneficio ya pagado',N(n.pagadas))+row('Entregas con beneficio pendiente',N(n.total-n.pagadas));
+  const o=d.control||{};
+  $('t-out').innerHTML=row('Vínculos dudosos (no se cuentan)',N(p.dudosas))+row('Trámites sin CRM (pruebas / DNI inválido)',N(o.sinCRM))+row('Referidos cargados',N(r.total))+row('Referidos sin preventa',N(r.total-p.vinculadas));
+  $('out-note').innerHTML='Beneficio pendiente de pago estimado: <b style="color:#fff">$'+N(n.montoPend)+'</b>. '+(p.dudosas?'Hay <b style="color:var(--amb)">'+N(p.dudosas)+' vínculos dudosos</b> por revisar: si se confirman, suman preventas y entregas.':'No hay vínculos dudosos pendientes.');
+  $('app').style.display='block';
+}
+
+/* datos de ejemplo (solo con ?demo=1, para ver el diseño) */
+const _w=[];for(let i=12;i>=0;i--){const d=new Date(2026,11,21-7*i);_w.push({lunes:d.toISOString().slice(0,10),referidores:6+(i*7%9),referidos:10+(i*11%17),nuevos:2+(i*5%8),entregas:(i*3%6)});}
+const DEMO={dia:'2026-12-23',actualizado:'2026-12-23T12:00:00Z',datos:{generado:'2026-12-23T12:00:00Z',embajadores:{filas:579,unicos:573,empleados:489,externos:90,nuevos30:37,nuevos7:9,activos30:41,conReferido:96},referidos:{total:420,ult30:96,ult7:19},preventas:{vinculadas:69,sinEntrega:30,dudosas:5},entregas:{total:39,delReporte:34,manuales:5,pagadas:28,montoPend:5500000},semanas:_w,control:{sinCRM:44}}};
+const DEMO_H=[0,1,2,3,4,5].map(i=>({dia:'2026-12-'+String(10+i*2).padStart(2,'0'),datos:{embajadores:{unicos:560+i*3},preventas:{vinculadas:60+i*2},entregas:{total:33+i}}}));
+
+load().then(R=>{if(R)render(R);else $('stamp').textContent='';}).catch(e=>{msg('Error: '+(e&&e.message||e));});
+</script></body></html>
