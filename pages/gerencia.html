@@ -10,13 +10,16 @@
 @font-face{font-family:'DIN Next LT Pro';font-weight:500;src:local('DIN Next LT Pro Medium'),local('DINNextLTPro-Medium'),url('../assets/fonts/DINNextLTPro-Medium.woff2') format('woff2');}
 @font-face{font-family:'DIN Next LT Pro';font-weight:700;src:local('DIN Next LT Pro Bold'),local('DINNextLTPro-Bold'),url('../assets/fonts/DINNextLTPro-Bold.woff2') format('woff2');}
 body,#page{background:#1f2120;}
-header{background:#242625!important;min-height:78px;}
+header{background:#242625!important;min-height:72px;}
+/* pantalla de carga: logo bien grande */
+#loader .ld-logo{width:auto!important;height:auto!important;margin-bottom:28px}
+#loader .ld-logo img{width:min(82vw,620px)!important;height:auto!important;max-width:none!important;max-height:none!important}
 /* esta página ocupa todo el ancho */
 main.page-content{max-width:none!important;width:100%!important;margin:0!important;padding:0!important}
 
 .ger{--ink:#1f2120;--ink1:#181a19;--ink2:#262827;--lime:#D6FF52;--muted:rgba(255,255,255,.6);--line:rgba(255,255,255,.12);--amb:#f5b942;--pad:clamp(14px,2vw,40px);
   --ff:'DIN Next LT Pro','DIN Next','Barlow','DIN Alternate',system-ui,sans-serif;--fc:'Barlow Condensed','Archivo Narrow','Arial Narrow',Impact,sans-serif;
-  color:#fff;font-family:var(--ff);width:100%;overflow-x:hidden;padding-bottom:70px}
+  color:#fff;font-family:var(--ff);width:100%;overflow-x:clip;padding-bottom:70px}
 .ger *{box-sizing:border-box}
 .ger .hid{display:none}
 .ger .pd{padding-left:var(--pad);padding-right:var(--pad)}
@@ -48,6 +51,11 @@ main.page-content{max-width:none!important;width:100%!important;margin:0!importa
 @keyframes rise{from{opacity:0;transform:translateY(40px)}to{opacity:1;transform:none}}
 @keyframes glow{0%,100%{text-shadow:0 0 14px rgba(214,255,82,.2)}50%{text-shadow:0 0 38px rgba(214,255,82,.8),0 0 8px rgba(255,255,255,.3)}}
 
+/* barra de filtro fija */
+.ger .fbar{position:sticky;top:var(--ftop,0px);z-index:30;display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;padding-top:12px;padding-bottom:12px;background:rgba(31,33,32,.96);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.ger .fsel{font-size:13px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.ger .fsel b{color:var(--lime)}
+@media (max-width:700px){.ger .months{flex-wrap:nowrap;overflow-x:auto;max-width:100%;padding-bottom:4px}.ger .mp{white-space:nowrap;flex:0 0 auto}}
 /* selector de mes */
 .ger .months{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .ger .months .lbl{font-weight:700;letter-spacing:.14em;text-transform:uppercase;font-size:12px;color:var(--muted);margin-right:6px}
@@ -179,7 +187,7 @@ main.page-content{max-width:none!important;width:100%!important;margin:0!importa
 </div>
 <div id="page">
 <header>
-  <a href="programa.html" class="h-logo" style="width:auto!important;height:auto!important;background:transparent!important;padding:0!important;border:0!important;display:flex!important;align-items:center"><img class="gl-img" src="../logo.png" alt="Grupo Randazzo" style="height:58px!important;width:auto!important;max-width:none!important;max-height:none!important;display:block"></a>
+  <a href="programa.html" class="h-logo" style="width:auto!important;height:auto!important;background:transparent!important;padding:0!important;border:0!important;display:flex!important;align-items:center"><img class="gl-img" src="../logo.png" alt="Grupo Randazzo" style="height:48px!important;width:auto!important;max-width:none!important;max-height:none!important;display:block"></a>
   <div class="h-tabs">
     <a href="programa.html" class="h-tab">PROGRAMA</a>
     <a href="metricas.html" class="h-tab">M&Eacute;TRICAS</a>
@@ -197,11 +205,13 @@ main.page-content{max-width:none!important;width:100%!important;margin:0!importa
 <div id="msg" class="warn"></div>
 <div id="app" class="hid">
 
+<!-- FILTRO (queda fijo arriba al hacer scroll) -->
+<div class="fbar pd" id="fbar"><div class="months" id="months"></div><div class="fsel" id="fsel"></div></div>
+
 <!-- HERO -->
 <section class="hero pd">
   <div class="titlerow">
     <div><div class="tagrow"><span class="tag">Tablero de gerencia</span><span class="stamp" id="stamp"></span></div><h1 class="h-t">Embajadores <em>de marca</em></h1></div>
-    <div class="months" id="months"></div>
   </div>
   <div class="stage" id="stage"></div>
   <div class="minis" id="minis"></div>
@@ -314,7 +324,7 @@ function ring(pct,txt){const off=326.7*(1-Math.min(1,pct/100));
 
 function paint(){
   $('funnel').classList.remove('go');
-  const v=VM(),m=v.m,a=v.act,all=SEL==='all';
+  const v=VM();$('fsel').innerHTML='Mostrando: <b>'+v.lbl+'</b>',m=v.m,a=v.act,all=SEL==='all';
   const tick=[[N(m.prev),'preventas'],[N(m.ent),'entregas'],[N(m.ref),'referidos'],[N(a.A),'embajadores activos'],[N(v.tot),'embajadores registrados'],['+'+N(v.nuevos),'nuevos registros']];
   const one=tick.map(x=>'<span>'+x[0]+' '+x[1]+'<em>✚</em></span>').join('');
   $('tick').innerHTML=one+one+one+one;
@@ -381,7 +391,7 @@ function buildMonths(){
   SEL=ms.includes(cur)?cur:ms[0];
   const yr=new Date().getFullYear();
   const pill=(k,t)=>`<button class="mp" data-k="${k}">${t}</button>`;
-  $('months').innerHTML='<span class="lbl">Ver</span>'+ms.slice(0,6).reverse().map(k=>pill(k,mName(k)+(+k.slice(0,4)!==yr?' '+k.slice(2,4):''))).join('')+pill('all','Todo');
+  $('months').innerHTML='<span class="lbl">Período</span>'+ms.slice(0,12).reverse().map(k=>pill(k,mName(k)+(+k.slice(0,4)!==yr?' '+k.slice(2,4):''))).join('')+pill('all','Todo el programa');
   const mark=()=>document.querySelectorAll('.ger .mp').forEach(b=>b.classList.toggle('on',b.dataset.k===SEL));
   document.querySelectorAll('.ger .mp').forEach(b=>b.onclick=()=>{SEL=b.dataset.k;mark();paint();});
   mark();
@@ -391,6 +401,7 @@ function render(R){
   const d=R.datos;D=d;
   if(!d.kpi){msg('<b>El resumen guardado es de la versión anterior.</b> Abrí la página de métricas (con datos cargados) una vez para actualizarlo y volvé acá.');return;}
   $('stamp').innerHTML='Actualizado: <b>'+new Date(R.actualizado||d.generado).toLocaleString('es-AR',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'})+'</b>';
+  try{const h=document.querySelector('header'),ps=getComputedStyle(h).position;document.querySelector('.ger').style.setProperty('--ftop',(ps==='sticky'||ps==='fixed')?h.offsetHeight+'px':'0px');}catch(e){}
   buildMonths();
   $('app').classList.remove('hid');
   paint();
