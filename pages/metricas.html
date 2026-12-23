@@ -479,6 +479,7 @@ body[data-view="est"] #snapBar,body[data-view="com"] #snapBar,body[data-view="ma
 </style>
 </head>
 <body>
+<script>if(/[?&]embed=1/.test(location.search)){window.alert=function(){};window.confirm=function(){return false;};}</script>
 <script>(function(){var v=(location.hash||"#dash").slice(1);if(!/^(dash|com|est|closer|ced|carga|man)$/.test(v))v="dash";document.body.setAttribute("data-view",v);try{if(localStorage.getItem("mtSide")==="0")document.body.classList.add("sd-off");}catch(e){}})();</script>
 <div id="auth-check"><div class="ac-spinner"></div></div>
 <div id="loader">
@@ -1497,24 +1498,34 @@ function buildResumen(){
       return {tot:gv.length,emp:emp,ext:gv.length-emp,nuevos:nu.length,nuevosSem:nuS.length,nuevos7:nu.filter(r=>new Date(r.primera_vez)>=d7).length,nuevos30:nu.filter(r=>new Date(r.primera_vez)>=d30).length,
         act:{A:n(k.totalEmb),E:n(k.empEmb),X:n(k.extEmb),M:n(k.emb2),R:n(k.total)},
         emb:{emb:n(k.totalEmb),ref:n(k.totalPV||k.total),refEmp:n(k.refEmp),refExt:n(k.refExt),vinc:n(k.vinc),man:man,prev:n(k.vinc)+man,ent:n(k.totalEnt),entSis:n(k.entSis),vsf:n(k.vincSF),dudosas:((k.dudosas||k.revisar)||[]).length}};})(),
-    meses:(function(){          // lo mismo que el dashboard con el filtro de período = cada mes (últimos 12), misma regla que applyFilter
-      const out={},sv=[window._entRg,window._entFull],n=v=>(!isNaN(v)&&v!==undefined&&v!==null)?v:0;
-      try{
-        for(let i=0;i<12;i++){ try{
-          const from=new Date(now.getFullYear(),now.getMonth()-i,1),to=new Date(now.getFullYear(),now.getMonth()-i+1,1);
-          const inR=r=>{const d=parseDate(r['FECHA CONSULTA']);return !d||(d>=from&&d<to);};
-          const inD=d=>d>=from&&d<to;
-          const fR=raw._ref.filter(inR),fP=raw._pv.filter(r=>{const pd=pvDateOf(r);return pd?inD(pd):inR(r);});
-          window._entFull=raw._pv;window._entRg=[from,to];
-          const km=calcKPIs(fR,fP,raw._reg),man=n(km.totalEnt)-n(km.entSis);
-          out[_ymd(from).slice(0,7)]={nuevos:reg.filter(r=>!r.es_base&&r.primera_vez&&new Date(r.primera_vez)>=from&&new Date(r.primera_vez)<to).length,
-            pagadas:n(km.pagados),montoPend:n(km.montoPend),
-            act:{A:n(km.totalEmb),E:n(km.empEmb),X:n(km.extEmb),M:n(km.emb2),R:n(km.total)},
-            emb:{emb:n(km.totalEmb),ref:n(km.totalPV||km.total),refEmp:n(km.refEmp),refExt:n(km.refExt),vinc:n(km.vinc),man:man,prev:n(km.vinc)+man,ent:n(km.totalEnt),entSis:n(km.entSis),vsf:n(km.vincSF),dudosas:((km.dudosas||km.revisar)||[]).length}};
-        }catch(e){console.warn('resumen gerencia: mes',i,e);} }
-      }finally{window._entRg=sv[0];window._entFull=sv[1];}
+    meses:(function(){          // cada mes (últimos 12) con la misma regla que el filtro de período
+      const out={};
+      for(let i=0;i<12;i++){try{
+        const from=new Date(now.getFullYear(),now.getMonth()-i,1),to=new Date(now.getFullYear(),now.getMonth()-i+1,1);
+        out[_ymd(from).slice(0,7)]=gerPack(from,to);
+      }catch(e){console.warn('resumen gerencia: mes',i,e);}}
       return out;})()};
 }
+/* ── para la página de Gerencia (la carga en un iframe oculto y pide cualquier período): mismas reglas que applyFilter ── */
+function gerPack(from,to){
+  const raw=window._rawKPI;if(!raw)return null;
+  const n=v=>(!isNaN(v)&&v!==undefined&&v!==null)?v:0,sv=[window._entRg,window._entFull];
+  try{
+    const inR=r=>{const d=parseDate(r['FECHA CONSULTA']);return !d||((!from||d>=from)&&(!to||d<to));};
+    const inD=d=>(!from||d>=from)&&(!to||d<to);
+    const fR=raw._ref.filter(inR),fP=raw._pv.filter(r=>{const pd=pvDateOf(r);return pd?inD(pd):inR(r);});
+    window._entFull=raw._pv;window._entRg=[from,to];
+    const km=calcKPIs(fR,fP,raw._reg),man=n(km.totalEnt)-n(km.entSis),reg=_regDb||[];
+    const inN=r=>{const d=new Date(r.primera_vez);return (!from||d>=from)&&(!to||d<to);};
+    return {nuevos:reg.filter(r=>!r.es_base&&r.primera_vez&&inN(r)).length,
+      pagadas:n(km.pagados),montoPend:n(km.montoPend),
+      act:{A:n(km.totalEmb),E:n(km.empEmb),X:n(km.extEmb),M:n(km.emb2),R:n(km.total)},
+      emb:{emb:n(km.totalEmb),ref:n(km.totalPV||km.total),refEmp:n(km.refEmp),refExt:n(km.refExt),vinc:n(km.vinc),man:man,prev:n(km.vinc)+man,ent:n(km.totalEnt),entSis:n(km.entSis),vsf:n(km.vincSF),dudosas:((km.dudosas||km.revisar)||[]).length}};
+  }finally{window._entRg=sv[0];window._entFull=sv[1];}
+}
+window.gerPack=gerPack;
+window.gerReady=function(){try{return !!(window._rawKPI&&_sbOk&&_regDb&&_regDb.length);}catch(e){return false;}};
+window.gerData=function(){return buildResumen();};
 let _resTm=null,_resLast='';
 function schedResumen(){clearTimeout(_resTm);_resTm=setTimeout(publishResumen,4000);}
 async function publishResumen(){
