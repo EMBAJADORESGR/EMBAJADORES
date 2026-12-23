@@ -11,135 +11,168 @@
 @font-face{font-family:'DIN Next LT Pro';font-weight:700;src:local('DIN Next LT Pro Bold'),local('DINNextLTPro-Bold'),url('../assets/fonts/DINNextLTPro-Bold.woff2') format('woff2');}
 body,#page{background:#1f2120;}
 header{background:rgba(31,33,32,.94)!important;}
-.h-logo img{height:40px!important;width:auto!important;}
+/* logo del encabezado: grande y sin el cuadro negro */
+header .h-logo{width:auto!important;height:auto!important;background:transparent!important;padding:0!important;border:0!important;display:flex;align-items:center}
+header .h-logo img{height:46px!important;width:auto!important;max-width:none!important;object-fit:contain;mix-blend-mode:lighten}
+/* esta página ocupa todo el ancho */
+main.page-content{max-width:none!important;width:100%!important;margin:0!important;padding:0!important}
 
-.ger{--ink:#1f2120;--ink1:#181a19;--ink2:#262827;--lime:#D6FF52;--l10:rgba(214,255,82,.10);--l20:rgba(214,255,82,.22);--muted:rgba(255,255,255,.58);--line:rgba(255,255,255,.12);--amb:#f5b942;
+.ger{--ink:#1f2120;--ink1:#181a19;--ink2:#262827;--lime:#D6FF52;--muted:rgba(255,255,255,.6);--line:rgba(255,255,255,.12);--amb:#f5b942;--pad:clamp(14px,2vw,40px);
   --ff:'DIN Next LT Pro','DIN Next','Barlow','DIN Alternate',system-ui,sans-serif;--fc:'Barlow Condensed','Archivo Narrow','Arial Narrow',Impact,sans-serif;
-  color:#fff;font-family:var(--ff);max-width:1280px;margin:0 auto;padding:8px 0 70px;overflow-x:hidden}
+  color:#fff;font-family:var(--ff);width:100%;overflow-x:hidden;padding-bottom:70px}
 .ger *{box-sizing:border-box}
 .ger .hid{display:none}
+.ger .pd{padding-left:var(--pad);padding-right:var(--pad)}
 
-/* ── bloques lima con el "+" de fondo (igual que la página de Embajadores) ── */
+/* bloques lima con "+" de fondo (como la página de Embajadores) */
 .ger .plus{position:relative;overflow:hidden;background-color:var(--lime);color:#0b0b0a;
   background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='44' height='44'><path d='M22 16v12M16 22h12' stroke='white' stroke-opacity='.5' stroke-width='1.6'/></svg>");
   animation:drift 16s linear infinite}
 @keyframes drift{to{background-position:44px 44px}}
 .ger .plus::after{content:"";position:absolute;inset:0;background:linear-gradient(105deg,transparent 35%,rgba(255,255,255,.55) 50%,transparent 65%);transform:translateX(-120%);animation:sheen 6.5s ease-in-out infinite;pointer-events:none}
 @keyframes sheen{0%,55%{transform:translateX(-120%)}100%{transform:translateX(120%)}}
-
-/* ── reveal ── */
 .ger .rv{opacity:0;transform:translateY(26px);transition:opacity .8s cubic-bezier(.2,.8,.2,1),transform .8s cubic-bezier(.2,.8,.2,1);transition-delay:var(--d,0s)}
 .ger .rv.in{opacity:1;transform:none}
 
-/* ── hero ── */
-.ger .hero{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:34px;align-items:center;padding:34px 0 26px}
-.ger .hero>div{min-width:0}
-.ger .h-t{font-family:var(--fc);font-weight:800;text-transform:uppercase;font-size:clamp(46px,8.2vw,140px);line-height:.86;letter-spacing:-.005em;margin:0}
-.ger .h-t span{display:inline-block;animation:rise .9s cubic-bezier(.2,.8,.2,1) both}
-@keyframes rise{from{opacity:0;transform:translateY(40px)}to{opacity:1;transform:none}}
-.ger .h-s{font-family:var(--fc);font-weight:800;text-transform:uppercase;font-size:clamp(26px,3.6vw,52px);letter-spacing:.42em;margin:6px 0 16px;line-height:1}
-.ger .tag{display:inline-block;background:var(--lime);color:#0b0b0a;font-family:var(--fc);font-weight:800;text-transform:uppercase;letter-spacing:.2em;font-size:clamp(15px,1.7vw,24px);padding:9px 22px}
-.ger .gana{display:flex;align-items:center;gap:18px;margin:22px 0 12px}
-.ger .gana b{font-family:var(--fc);font-weight:800;text-transform:uppercase;font-size:clamp(52px,8vw,112px);line-height:.9;animation:glow 3.2s ease-in-out infinite}
-@keyframes glow{0%,100%{text-shadow:0 0 14px rgba(214,255,82,.25)}50%{text-shadow:0 0 38px rgba(214,255,82,.85),0 0 8px rgba(255,255,255,.4)}}
-.ger .gana i{font-style:normal;color:var(--lime);font-family:var(--fc);font-weight:800;font-size:clamp(38px,5vw,70px);animation:spin 5s ease-in-out infinite;display:inline-block}
-@keyframes spin{0%,100%{transform:rotate(0) scale(1)}50%{transform:rotate(90deg) scale(1.25)}}
-.ger .big{padding:6px 30px 12px;text-align:center}
-.ger .big .n{font-family:var(--fc);font-weight:800;font-size:clamp(78px,13.5vw,196px);line-height:.95;letter-spacing:-.01em}
-.ger .big .l{font-family:var(--fc);font-weight:700;text-transform:uppercase;letter-spacing:.3em;font-size:clamp(14px,1.6vw,22px);padding-bottom:10px;position:relative;z-index:1}
-.ger .side{display:flex;flex-direction:column;border:1px solid #0b0b0a}
-.ger .side .plus{padding:22px 24px;text-align:center;border-bottom:2px solid #0b0b0a}
-.ger .side .plus:last-child{border-bottom:0}
-.ger .side .n{font-family:var(--fc);font-weight:800;text-transform:uppercase;font-size:clamp(46px,5vw,76px);line-height:.95;position:relative;z-index:1}
-.ger .side .t{font-family:var(--fc);font-weight:800;text-transform:uppercase;font-size:clamp(20px,2vw,30px);line-height:1;margin-top:2px;position:relative;z-index:1}
-.ger .side .d{font-weight:500;font-size:14px;margin-top:6px;position:relative;z-index:1;opacity:.85}
-.ger .stamp{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:4px 0 0}
+/* ═══ HERO ═══ */
+.ger .hero{position:relative;padding-top:30px;padding-bottom:34px;overflow:hidden;
+  background:radial-gradient(900px 420px at 88% -10%,rgba(214,255,82,.20),transparent 62%),radial-gradient(700px 360px at -5% 105%,rgba(214,255,82,.10),transparent 60%),#1f2120}
+.ger .hero::before{content:"";position:absolute;inset:0;opacity:.5;pointer-events:none;
+  background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='60' height='60'><path d='M30 24v12M24 30h12' stroke='white' stroke-opacity='.07' stroke-width='1.6'/></svg>");animation:drift2 30s linear infinite}
+@keyframes drift2{to{background-position:60px 60px}}
+.ger .hero>*{position:relative}
+.ger .toprow{display:flex;justify-content:space-between;align-items:center;gap:24px;flex-wrap:wrap;margin-bottom:26px}
+.ger .logo-big{height:clamp(72px,8vw,120px);width:auto;mix-blend-mode:lighten;display:block}
+.ger .stamp{font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);text-align:right;line-height:1.7}
 .ger .stamp b{color:var(--lime)}
+.ger .titlerow{display:flex;align-items:flex-end;justify-content:space-between;gap:20px 40px;flex-wrap:wrap;margin-bottom:26px}
+.ger .tag{display:inline-block;background:var(--lime);color:#0b0b0a;font-family:var(--fc);font-weight:800;text-transform:uppercase;letter-spacing:.2em;font-size:clamp(14px,1.4vw,20px);padding:7px 18px;margin-bottom:12px}
+.ger .h-t{font-family:var(--fc);font-weight:800;text-transform:uppercase;font-size:clamp(46px,6.6vw,112px);line-height:.88;letter-spacing:-.005em;margin:0;animation:rise .9s cubic-bezier(.2,.8,.2,1) both}
+.ger .h-t em{font-style:normal;color:var(--lime);text-shadow:0 0 30px rgba(214,255,82,.35);animation:glow 3.2s ease-in-out infinite}
+@keyframes rise{from{opacity:0;transform:translateY(40px)}to{opacity:1;transform:none}}
+@keyframes glow{0%,100%{text-shadow:0 0 14px rgba(214,255,82,.2)}50%{text-shadow:0 0 38px rgba(214,255,82,.8),0 0 8px rgba(255,255,255,.3)}}
 
-/* ── cinta que se mueve ── */
-.ger .tick{overflow:hidden;background:var(--lime);color:#0b0b0a;margin:10px 0 6px;border-top:2px solid #0b0b0a;border-bottom:2px solid #0b0b0a}
-.ger .tick .tr{display:flex;width:max-content;animation:marq 34s linear infinite}
+/* selector de mes */
+.ger .months{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.ger .months .lbl{font-weight:700;letter-spacing:.14em;text-transform:uppercase;font-size:12px;color:var(--muted);margin-right:6px}
+.ger .mp{font-family:var(--fc);font-weight:800;text-transform:uppercase;letter-spacing:.08em;font-size:18px;color:#fff;background:rgba(255,255,255,.06);border:1px solid var(--line);padding:8px 16px;cursor:pointer;border-radius:2px;transition:all .25s}
+.ger .mp:hover{border-color:var(--lime);color:var(--lime);transform:translateY(-2px)}
+.ger .mp.on{background:var(--lime);color:#0b0b0a;border-color:var(--lime);box-shadow:0 0 22px rgba(214,255,82,.35)}
+
+/* escenario: preventas (lo más importante) y entregas */
+.ger .stage{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:16px;margin-bottom:16px}
+.ger .big{padding:26px 30px;display:flex;align-items:center;justify-content:space-between;gap:20px;min-width:0}
+.ger .big.dk{background:linear-gradient(160deg,#2a2d2b,#1b1d1c);border:1px solid rgba(214,255,82,.55);box-shadow:0 0 40px rgba(214,255,82,.10) inset}
+.ger .big .tx{position:relative;z-index:1;min-width:0}
+.ger .big .t{font-family:var(--fc);font-weight:800;text-transform:uppercase;letter-spacing:.16em;font-size:clamp(18px,1.7vw,26px)}
+.ger .big .per{font-weight:700;font-size:12px;letter-spacing:.12em;text-transform:uppercase;opacity:.7;margin-top:2px}
+.ger .big .n{font-family:var(--fc);font-weight:800;line-height:.9;font-size:clamp(100px,12.5vw,230px);letter-spacing:-.01em;margin:4px 0 8px}
+.ger .big.dk .n{font-size:clamp(84px,9.5vw,180px);color:#fff}
+.ger .big .d{font-weight:500;font-size:clamp(14px,1.15vw,17px);line-height:1.55}
+.ger .big .d b{font-weight:700}
+.ger .big.dk .d{color:rgba(255,255,255,.75)}.ger .big.dk .d b{color:#fff}
+.ger .w{display:inline-block;margin-top:10px;background:#0b0b0a;color:var(--lime);font-weight:700;font-size:13px;padding:5px 10px}
+.ger .ring{position:relative;z-index:1;flex:0 0 auto;width:clamp(110px,12vw,200px);aspect-ratio:1}
+.ger .ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ger .ring circle{fill:none;stroke-width:11}
+.ger .ring .bg{stroke:rgba(0,0,0,.14)}
+.ger .big.dk .ring .bg{stroke:rgba(255,255,255,.09)}
+.ger .ring .fg{stroke:#0b0b0a;stroke-linecap:round;stroke-dasharray:326.7;stroke-dashoffset:326.7;transition:stroke-dashoffset 1.8s cubic-bezier(.2,.8,.2,1) .2s}
+.ger .big.dk .ring .fg{stroke:var(--lime)}
+.ger .ring.go .fg{stroke-dashoffset:var(--off)}
+.ger .ring .c{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+.ger .ring .c b{font-family:var(--fc);font-weight:800;font-size:clamp(30px,3.4vw,56px);line-height:1}
+.ger .ring .c small{font-weight:700;font-size:11px;letter-spacing:.1em;text-transform:uppercase;opacity:.7;line-height:1.3;max-width:80%}
+
+.ger .minis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+.ger .mini{background:var(--ink2);border:1px solid var(--line);border-top:2px solid var(--lime);padding:18px 22px;transition:transform .3s,border-color .3s}
+.ger .mini:hover{transform:translateY(-4px);border-color:var(--lime)}
+.ger .bl{font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-size:12px}
+.ger .bv{font-family:var(--fc);font-weight:800;font-size:clamp(46px,5vw,84px);line-height:1;margin:6px 0 4px}
+.ger .bv.lime{color:var(--lime)}.ger .bv.grn{color:#4ade80}
+.ger .bs{color:var(--muted);font-size:14px;line-height:1.45}
+.ger .bs b{color:#fff}
+
+/* cinta */
+.ger .tick{overflow:hidden;background:var(--lime);color:#0b0b0a;border-top:2px solid #0b0b0a;border-bottom:2px solid #0b0b0a}
+.ger .tick .tr{display:flex;width:max-content;animation:marq 36s linear infinite}
 .ger .tick:hover .tr{animation-play-state:paused}
 .ger .tick span{font-family:var(--fc);font-weight:800;text-transform:uppercase;font-size:24px;letter-spacing:.08em;padding:9px 0;white-space:nowrap}
 .ger .tick em{font-style:normal;margin:0 26px}
 @keyframes marq{to{transform:translateX(-50%)}}
 
-/* ── títulos de sección ── */
-.ger .sec{margin:60px 0 18px}
+/* secciones */
+.ger .sec{margin:64px 0 20px}
 .ger .kick{font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--lime);font-size:13px;margin-bottom:6px}
-.ger .s-h{font-family:var(--fc);font-weight:800;text-transform:uppercase;font-size:clamp(40px,5.2vw,84px);line-height:.9;letter-spacing:-.005em;color:#fff;margin:0}
+.ger .s-h{font-family:var(--fc);font-weight:800;text-transform:uppercase;font-size:clamp(38px,5vw,80px);line-height:.9;color:#fff;margin:0}
 .ger .s-h em{font-style:normal;color:var(--lime)}
-.ger .s-sub{font-weight:500;color:var(--muted);margin:10px 0 0;max-width:760px;line-height:1.5}
 
-/* ── KPIs ── */
+/* embudo visual */
+.ger .funnel{display:flex;flex-direction:column;gap:6px}
+.ger .st{display:grid;grid-template-columns:minmax(120px,170px) minmax(0,1fr);gap:18px;align-items:center}
+.ger .st .nm{font-family:var(--fc);font-weight:800;text-transform:uppercase;letter-spacing:.1em;font-size:clamp(18px,1.6vw,26px);line-height:1.1}
+.ger .st .nm small{display:block;font-family:var(--ff);font-weight:500;letter-spacing:0;text-transform:none;font-size:13px;color:var(--muted);margin-top:2px}
+.ger .bw{height:clamp(64px,7vw,104px);width:0;min-width:70px;display:flex;align-items:center;padding:0 26px;clip-path:polygon(0 0,100% 0,calc(100% - 26px) 100%,0 100%);transition:width 1.7s cubic-bezier(.2,.8,.2,1) .15s;white-space:nowrap}
+.ger .funnel.go .bw{width:var(--w)}
+.ger .bw b{font-family:var(--fc);font-weight:800;font-size:clamp(36px,4.4vw,70px);line-height:1}
+.ger .bw.a{background:rgba(255,255,255,.14);color:#fff}
+.ger .bw.b{background:var(--lime);color:#0b0b0a}
+.ger .bw.c{background:#4ade80;color:#0b0b0a}
+.ger .cv{margin-left:188px;font-weight:700;font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--lime);padding:2px 0}
+.ger .cv::before{content:"↓ ";}
+
+/* embajadores */
 .ger .tot{display:grid;grid-template-columns:1.25fr 1fr 1fr 1fr;border-top:2px solid var(--lime);background:var(--ink2);border-bottom:1px solid var(--line)}
-.ger .tot>div{padding:26px 22px;text-align:center;border-right:1px solid var(--line);transition:background .3s}
+.ger .tot>div{padding:24px 20px;text-align:center;border-right:1px solid var(--line);transition:background .3s}
 .ger .tot>div:last-child{border-right:0;background:rgba(214,255,82,.07)}
 .ger .tot>div:hover{background:rgba(214,255,82,.1)}
-.ger .bl{font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-size:13px}
-.ger .bv{font-family:var(--fc);font-weight:800;font-size:clamp(54px,6.4vw,98px);line-height:1;margin:6px 0 4px}
-.ger .bv.lime{color:var(--lime)}.ger .bv.grn{color:#4ade80}
-.ger .bs{color:var(--muted);font-size:14px;line-height:1.4}
-.ger .bs b{color:#fff}
 .ger .cbox{background:var(--ink2);border:1px solid var(--line);border-radius:2px;padding:22px 24px}
-.ger .cbox.top{border-top:2px solid var(--lime)}
 .ger .ch-h{display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;align-items:baseline;margin-bottom:16px}
 .ger .ch-t{font-family:var(--fc);font-weight:800;text-transform:uppercase;font-size:clamp(20px,2vw,28px);letter-spacing:.04em}
 .ger .ch-n{color:var(--muted);font-size:13px}
-.ger .fg{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:0}
+.ger .fg5{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr))}
 .ger .fc{padding:6px 22px;border-left:1px solid var(--line)}
 .ger .fc:first-child{border-left:0;padding-left:0}
 .ger .fv{font-family:var(--fc);font-weight:800;font-size:clamp(44px,4.4vw,68px);line-height:1}
-.ger .fv.lime{color:var(--lime)}.ger .fv.grn{color:#4ade80}
+.ger .fv.lime{color:var(--lime)}
 .ger .fl{font-weight:700;letter-spacing:.12em;text-transform:uppercase;font-size:13px;margin-top:6px}
 .ger .fs{color:var(--muted);font-size:14px;line-height:1.4;margin-top:4px}
-.ger .bar{height:6px;background:rgba(255,255,255,.09);margin-top:14px;overflow:hidden}
-.ger .bar i{display:block;height:100%;width:0;background:var(--lime);transition:width 1.6s cubic-bezier(.2,.8,.2,1) .3s}
-.ger .rv.in .bar i{width:var(--w,0%)}
-.ger .fg.f4 .fc:nth-child(4) .bar i{background:#4ade80}
 
-/* ── preventas / entregas ── */
-.ger .pe{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-bottom:18px}
-.ger .pe .plus{padding:26px 28px;border:1px solid #0b0b0a}
-.ger .pe .t{font-family:var(--fc);font-weight:800;text-transform:uppercase;letter-spacing:.14em;font-size:20px;position:relative;z-index:1}
-.ger .pe .n{font-family:var(--fc);font-weight:800;font-size:clamp(84px,9vw,140px);line-height:.95;position:relative;z-index:1}
-.ger .pe .d{font-weight:500;font-size:15px;line-height:1.5;position:relative;z-index:1}
-.ger .pe .d b{font-weight:700}
-.ger .pe .w{display:inline-block;margin-top:8px;background:#0b0b0a;color:var(--lime);font-weight:700;font-size:13px;padding:5px 10px;position:relative;z-index:1}
-
-/* ── semana ── */
-.ger .cards{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-bottom:18px}
+/* movimiento */
+.ger .cards{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px}
 .ger .kc{background:var(--ink2);border:1px solid var(--line);border-left:3px solid var(--lime);padding:22px 24px;transition:transform .3s,border-color .3s}
 .ger .kc:hover{transform:translateY(-4px);border-color:var(--lime)}
-.ger .grid2{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.ger .grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
 .ger .ch{position:relative;height:300px}
 .ger .box h3{margin:0 0 4px;font-family:var(--fc);font-weight:800;text-transform:uppercase;font-size:clamp(22px,2.2vw,30px);letter-spacing:.03em}
 .ger .box p.d{margin:0 0 14px;color:var(--muted);font-size:14px;line-height:1.5}
-
-/* ── tablas de control ── */
-.ger table{width:100%;border-collapse:collapse;font-size:15px}
-.ger td{padding:11px 0;border-bottom:1px solid var(--line)}
-.ger td:last-child{text-align:right;font-weight:700;font-variant-numeric:tabular-nums}
-.ger tr.trt td{color:var(--lime);font-size:17px;border-bottom:1px solid var(--line)}
-.ger .note{color:var(--muted);font-size:14px;line-height:1.6;margin-top:14px}
-.ger .note b{color:#fff}
-.ger .warn{display:none;background:rgba(245,185,66,.1);border:1px solid rgba(245,185,66,.4);color:#ffe3a3;padding:16px 18px;margin:18px 0;line-height:1.6;border-radius:2px}
+.ger .warn{display:none;background:rgba(245,185,66,.1);border:1px solid rgba(245,185,66,.4);color:#ffe3a3;padding:16px 18px;margin:18px var(--pad);line-height:1.6;border-radius:2px}
 .ger footer{margin-top:50px;padding-top:18px;border-top:1px solid var(--line);color:var(--muted);font-size:13px;line-height:1.7}
 
-@media (max-width:960px){
-  .ger .hero{grid-template-columns:1fr;gap:22px}
+@media (max-width:1100px){
+  .ger .stage{grid-template-columns:1fr}
+  .ger .minis{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media (max-width:900px){
   .ger .tot{grid-template-columns:1fr 1fr}
   .ger .tot>div:nth-child(2){border-right:0}
   .ger .tot>div{border-bottom:1px solid var(--line)}
-  .ger .pe,.ger .cards,.ger .grid2{grid-template-columns:1fr}
+  .ger .cards,.ger .grid2{grid-template-columns:1fr}
   .ger .fc{border-left:0;border-top:1px solid var(--line);padding:14px 0}
   .ger .fc:first-child{border-top:0}
-  .ger .h-s{letter-spacing:.3em}
+  .ger .st{grid-template-columns:1fr;gap:4px}
+  .ger .cv{margin-left:0}
+  .ger .stamp{text-align:left}
+}
+@media (max-width:520px){
+  .ger .big{flex-direction:column;align-items:flex-start}
+  .ger .minis{grid-template-columns:1fr}
 }
 @media (prefers-reduced-motion:reduce){
-  .ger *,.ger *::after{animation:none!important;transition:none!important}
+  .ger *,.ger *::after,.ger *::before{animation:none!important;transition:none!important}
   .ger .rv{opacity:1;transform:none}
-  .ger .bar i{width:var(--w,0%)}
+  .ger .ring .fg{stroke-dashoffset:var(--off)}
+  .ger .funnel .bw{width:var(--w)}
 }
 </style></head>
 <body>
@@ -169,56 +202,38 @@ header{background:rgba(31,33,32,.94)!important;}
 <div id="app" class="hid">
 
 <!-- HERO -->
-<section class="hero">
-  <div>
-    <h1 class="h-t" aria-label="Embajadores"><span style="animation-delay:.05s">Embajadores</span></h1>
-    <div class="h-s"><span style="display:inline-block;animation:rise .9s .25s cubic-bezier(.2,.8,.2,1) both">de marca</span></div>
-    <span class="tag rv" style="--d:.3s">Tablero de gerencia</span>
-    <div class="gana rv" style="--d:.45s"><i>+</i><b>Así vamos</b><i>+</i></div>
-    <div class="big plus rv" style="--d:.6s"><div class="n" id="h-ent"></div><div class="l" id="h-ent-l">operaciones entregadas</div></div>
+<section class="hero pd">
+  <div class="toprow">
+    <img class="logo-big" src="../logo.png" alt="Grupo Randazzo">
     <div class="stamp" id="stamp"></div>
   </div>
-  <div class="side rv" style="--d:.5s">
-    <div class="plus"><div class="n" id="h-reg"></div><div class="t">Embajadores registrados</div><div class="d" id="h-reg-d"></div></div>
-    <div class="plus"><div class="n" id="h-act"></div><div class="t">Embajadores activos</div><div class="d" id="h-act-d"></div></div>
-    <div class="plus"><div class="n" id="h-pv"></div><div class="t">Preventas</div><div class="d" id="h-pv-d"></div></div>
+  <div class="titlerow">
+    <div><span class="tag">Tablero de gerencia</span><h1 class="h-t">Embajadores <em>de marca</em></h1></div>
+    <div class="months" id="months"></div>
   </div>
+  <div class="stage" id="stage"></div>
+  <div class="minis" id="minis"></div>
 </section>
 <div class="tick"><div class="tr" id="tick"></div></div>
 
+<!-- EMBUDO -->
+<section class="sec pd rv"><div class="kick">Del referido a la entrega</div><h2 class="s-h">Cómo se <em>convierte</em></h2></section>
+<div class="pd rv"><div class="cbox"><div class="funnel" id="funnel"></div></div></div>
+
 <!-- EMBAJADORES -->
-<section class="sec rv"><div class="kick">Cuántos somos</div><h2 class="s-h">Los <em>embajadores</em></h2></section>
-<div class="tot rv" id="tot"></div>
-<div class="cbox rv" style="margin-top:18px" id="actbox"></div>
+<section class="sec pd rv"><div class="kick">Cuántos somos</div><h2 class="s-h">Los <em>embajadores</em></h2></section>
+<div class="pd rv"><div class="tot" id="tot"></div></div>
+<div class="pd rv" style="margin-top:16px"><div class="cbox" id="actbox"></div></div>
 
-<!-- PREVENTAS Y ENTREGAS -->
-<section class="sec rv"><div class="kick">Del referido a la entrega</div><h2 class="s-h">Preventas y <em>entregas</em></h2></section>
-<div class="pe rv" id="pe"></div>
-<div class="cbox top rv" id="embudo"></div>
-
-<!-- SEMANA -->
-<section class="sec rv"><div class="kick">Movimiento reciente</div><h2 class="s-h">Cómo viene <em>la gente</em></h2></section>
-<div class="cards rv" id="cards"></div>
-<div class="grid2">
+<!-- MOVIMIENTO -->
+<section class="sec pd rv"><div class="kick">Movimiento reciente</div><h2 class="s-h">Cómo viene <em>la gente</em></h2></section>
+<div class="pd rv"><div class="cards" id="cards"></div></div>
+<div class="pd"><div class="grid2">
   <div class="cbox box rv"><h3>Personas que refirieron, por semana</h3><p class="d">Embajadores distintos que cargaron al menos un referido en la semana (lunes a domingo), y cantidad de referidos recibidos.</p><div class="ch"><canvas id="c-ref" class="lz"></canvas></div></div>
   <div class="cbox box rv" style="--d:.15s"><h3>Inscriptos nuevos, por semana</h3><p class="d">Personas que se registraron como embajadores en cada semana (según la fecha de carga del padrón).</p><div class="ch"><canvas id="c-new" class="lz"></canvas></div></div>
 </div>
-
-<!-- CONTROL -->
-<section class="sec rv"><div class="kick">Para estar seguros</div><h2 class="s-h">Control de <em>entregas</em></h2></section>
-<div class="grid2">
-  <div class="cbox box rv"><h3>Cómo se llega al número de entregas</h3>
-    <p class="d">Una entrega es un referido con preventa vinculada y fecha de entrega. Cada preventa se cuenta una sola vez y se excluyen pruebas, trámites sin CRM y vínculos dudosos.</p>
-    <table id="t-ent"></table>
-  </div>
-  <div class="cbox box rv" style="--d:.15s"><h3>Qué quedó afuera y por qué</h3>
-    <p class="d">Para que el número sea confiable, estos casos no se suman hasta que se confirmen.</p>
-    <table id="t-out"></table>
-    <div class="note" id="out-note"></div>
-  </div>
+<footer>Los números salen de la misma base que la página de métricas del programa (reporte de Preventas de Celer, padrón de embajadores y cargas manuales) y coinciden con ella usando el mismo filtro de período. Se actualizan cada vez que se procesan los reportes. "Activos" = embajadores que cargaron al menos un referido en el período elegido.</footer>
 </div>
-
-<footer>Los números salen de la misma base que la página de métricas del programa (reporte de Preventas de Celer, padrón de embajadores y cargas manuales) y coinciden con ella. Se actualizan cada vez que se procesan los reportes. "Activos" = embajadores que cargaron al menos un referido desde que arrancó el programa.</footer>
 </div>
 </div>
 </main>
@@ -238,7 +253,9 @@ const P1=(a,b)=>b>0?(a*100/b).toFixed(1).replace('.',',')+'%':'0%';
 const fm=d=>new Date(d+'T12:00:00').toLocaleDateString('es-AR',{day:'2-digit',month:'2-digit'});
 function msg(t){const m=$('msg');m.style.display='block';m.innerHTML=t;}
 function fv(v,f){v=Math.round(v);return f==='p'?v+'%':f==='+'?'+'+N(v):f==='$'?'$'+N(v):N(v);}
-const cu=(v,f,cls)=>`<span class="cu${cls?' '+cls:''}" data-v="${v}" data-f="${f||'n'}">${fv(v,f)}</span>`;
+const cu=(v,f)=>`<span class="cu" data-v="${v}" data-f="${f||'n'}">${fv(v,f)}</span>`;
+const MESES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+const mName=(ym,full)=>{const [y,m]=ym.split('-');return MESES[+m-1]+(full?' '+y:'');};
 
 async function getClient(){
   if(typeof _sbReady!=='undefined'){try{await _sbReady;}catch(e){}}
@@ -258,101 +275,140 @@ async function load(){
 
 /* ── efectos ── */
 const LAZY={};let CH={};
-function mkChart(id){const c=$(id);if(!c||!LAZY[id]||!window.Chart||CH[id])return;
+function mkChart(id){const c=$(id);if(!c||!LAZY[id]||!window.Chart)return;if(CH[id]){CH[id].destroy();delete CH[id];}
   Chart.defaults.color='#9aa09b';Chart.defaults.font.family="'DIN Next LT Pro','Barlow',Arial,sans-serif";
   CH[id]=new Chart(c,LAZY[id]);}
 function runCounter(el){const to=+el.dataset.v,f=el.dataset.f||'n';
   if(RM||!window.requestAnimationFrame){el.textContent=fv(to,f);return;}
   const t0=performance.now(),D=1500;el.textContent=fv(0,f);
   (function step(t){const x=Math.min(1,(t-t0)/D),e=1-Math.pow(1-x,3);el.textContent=fv(to*e,f);if(x<1)requestAnimationFrame(step);})(t0);}
-function initFx(){
-  const rv=[...document.querySelectorAll('.ger .rv')],cs=[...document.querySelectorAll('.ger .cu')],lz=[...document.querySelectorAll('.ger canvas.lz')];
-  if(!('IntersectionObserver' in window)){rv.forEach(e=>e.classList.add('in'));cs.forEach(e=>e.textContent=fv(+e.dataset.v,e.dataset.f));lz.forEach(c=>mkChart(c.id));return;}
-  const io=new IntersectionObserver(es=>es.forEach(en=>{if(!en.isIntersecting)return;const e=en.target;io.unobserve(e);
+let IO=null;const SEEN=new WeakSet();
+function observe(root){
+  const rv=[...root.querySelectorAll('.rv')],cs=[...root.querySelectorAll('.cu')],lz=[...root.querySelectorAll('canvas.lz')],gs=[...root.querySelectorAll('.ring,.funnel')];
+  if(!('IntersectionObserver' in window)){rv.forEach(e=>e.classList.add('in'));gs.forEach(e=>e.classList.add('go'));lz.forEach(c=>mkChart(c.id));return;}
+  if(!IO)IO=new IntersectionObserver(es=>es.forEach(en=>{if(!en.isIntersecting)return;const e=en.target;IO.unobserve(e);
     if(e.classList.contains('rv'))e.classList.add('in');
     if(e.classList.contains('cu'))runCounter(e);
-    if(e.tagName==='CANVAS')mkChart(e.id);}),{threshold:.15});
-  rv.forEach(e=>io.observe(e));cs.forEach(e=>{e.textContent=fv(0,e.dataset.f);io.observe(e);});lz.forEach(e=>io.observe(e));
-  setTimeout(()=>rv.forEach(e=>e.classList.add('in')),6000);   // red de seguridad
+    if(e.classList.contains('ring')||e.classList.contains('funnel'))e.classList.add('go');
+    if(e.tagName==='CANVAS')mkChart(e.id);}),{threshold:.12});
+  rv.forEach(e=>{if(!e.classList.contains('in'))IO.observe(e);});
+  cs.forEach(e=>{e.textContent=fv(0,e.dataset.f);IO.observe(e);});lz.forEach(e=>{if(!CH[e.id])IO.observe(e);});gs.forEach(e=>IO.observe(e));
+  setTimeout(()=>rv.forEach(e=>e.classList.add('in')),6000);
 }
 
 const AX={grid:{color:'rgba(255,255,255,.07)'},ticks:{precision:0}};
 const LIME='#D6FF52',GRY='#6b716c';
+let D=null,SEL='all';
 
-function render(R){
-  const d=R.datos,k=d.kpi,s=d.semanas||[];
-  if(!k){msg('<b>El resumen guardado es de la versión anterior.</b> Abrí la página de métricas (con datos cargados) una vez para actualizarlo y volvé acá.');return;}
-  const cur=s[s.length-1]||{},prv=s[s.length-2],e=d.embajadores||{},n=d.entregas||{},m=k.emb,a=k.act;
-  $('stamp').innerHTML='Actualizado: <b>'+new Date(R.actualizado||d.generado).toLocaleString('es-AR',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'})+'</b>';
+/* datos de la vista según el filtro (todo el programa / un mes) */
+function VM(){
+  const k=D.kpi,n=D.entregas||{};
+  if(SEL==='all')return {lbl:'todo el programa',per:'desde que arrancó el programa',tot:k.tot,emp:k.emp,ext:k.ext,nuevos:k.nuevos,nuevosS:'esta semana: <b>+'+N(k.nuevosSem)+'</b>',act:k.act,m:k.emb,pag:n.pagadas||0,monto:n.montoPend||0};
+  const x=D.meses[SEL],mm=mName(SEL,true);
+  return {lbl:mm,per:'en '+mName(SEL),tot:k.tot,emp:k.emp,ext:k.ext,nuevos:x.nuevos,nuevosS:'registrados en '+mName(SEL),act:x.act,m:x.emb,pag:x.pagadas||0,monto:x.montoPend||0};
+}
+function weeksFor(){
+  const s=D.semanas||[];if(SEL==='all')return s;
+  const a=new Date(SEL+'-01T12:00:00'),b=new Date(a.getFullYear(),a.getMonth()+1,1,12);
+  return s.filter(w=>{const l=new Date(w.lunes+'T12:00:00'),f=new Date(l.getTime()+6*864e5);return f>=a&&l<b;});
+}
 
-  /* hero */
-  $('h-ent').innerHTML=cu(m.ent);
-  $('h-ent-l').textContent='operaciones entregadas · '+P(m.ent,m.prev)+' de las preventas';
-  $('h-reg').innerHTML=cu(k.tot);$('h-reg-d').textContent=N(k.emp)+' nuestros · '+N(k.ext)+' externos';
-  $('h-act').innerHTML=cu(a.A);$('h-act-d').textContent='refirieron a alguien · '+P(a.A,k.tot)+' del padrón';
-  $('h-pv').innerHTML=cu(m.prev);$('h-pv-d').textContent=P(m.prev,m.ref)+' de '+N(m.ref)+' referidos';
-  const it=[[N(k.tot),'embajadores'],[N(a.A),'activos'],['+'+N(k.nuevos),'nuevos registros'],[N(m.ref),'referidos'],[N(m.prev),'preventas'],[N(m.ent),'entregas']];
-  const one=it.map(x=>'<span>'+x[0]+' '+x[1]+'<em>✚</em></span>').join('');
-  $('tick').innerHTML=one+one+one+one;     // se repite para que el giro no tenga corte (la animación mueve la mitad)
+function ring(pct,txt){const off=326.7*(1-Math.min(1,pct/100));
+  return `<div class="ring" style="--off:${off}"><svg viewBox="0 0 120 120"><circle class="bg" cx="60" cy="60" r="52"/><circle class="fg" cx="60" cy="60" r="52"/></svg><div class="c"><b>${Math.round(pct)}%</b><small>${txt}</small></div></div>`;}
 
-  /* embajadores */
+function paint(){
+  $('funnel').classList.remove('go');
+  const v=VM(),m=v.m,a=v.act,all=SEL==='all';
+  const tick=[[N(m.prev),'preventas'],[N(m.ent),'entregas'],[N(m.ref),'referidos'],[N(a.A),'embajadores activos'],[N(v.tot),'embajadores registrados'],['+'+N(v.nuevos),'nuevos registros']];
+  const one=tick.map(x=>'<span>'+x[0]+' '+x[1]+'<em>✚</em></span>').join('');
+  $('tick').innerHTML=one+one+one+one;
+
+  /* PREVENTAS + ENTREGAS */
+  $('stage').innerHTML=
+   `<div class="big plus"><div class="tx"><div class="t">Preventas</div><div class="per">${v.lbl}</div><div class="n">${cu(m.prev)}</div>
+      <div class="d">de <b>${N(m.ref)}</b> referidos · <b>${P(m.prev,m.ref)}</b> de conversión<br>${N(m.vinc)} del reporte + ${N(m.man)} cargadas a mano<br><b>${N(m.vsf)}</b> esperan entrega</div>${m.dudosas?`<div class="w">⚠ ${N(m.dudosas)} con vínculo dudoso, NO sumadas</div>`:''}</div>
+      ${ring(m.ref?m.prev*100/m.ref:0,'de los referidos')}</div>
+    <div class="big dk"><div class="tx"><div class="t">Entregas</div><div class="per">${v.lbl}</div><div class="n">${cu(m.ent)}</div>
+      <div class="d"><b>${P(m.ent,m.prev)}</b> de las preventas<br>${N(m.entSis)} del reporte + ${N(m.man)} a mano<br>${N(v.pag)} con beneficio pagado · <b>${N(Math.max(0,m.ent-v.pag))}</b> por pagar<br>Pendiente de pago: <b>$${N(v.monto)}</b></div></div>
+      ${ring(m.prev?m.ent*100/m.prev:0,'de las preventas')}</div>`;
+  $('minis').innerHTML=
+   `<div class="mini"><div class="bl">Embajadores registrados</div><div class="bv lime">${cu(v.tot)}</div><div class="bs">${N(v.emp)} nuestros · ${N(v.ext)} externos</div></div>
+    <div class="mini"><div class="bl">Embajadores activos</div><div class="bv">${cu(a.A)}</div><div class="bs">refirieron ${v.per} · <b>${P(a.A,v.tot)}</b> del padrón</div></div>
+    <div class="mini"><div class="bl">Referidos</div><div class="bv">${cu(m.ref)}</div><div class="bs">${a.A?(m.ref/a.A).toFixed(1).replace('.',','):'0'} por embajador activo</div></div>
+    <div class="mini"><div class="bl">Nuevos registros</div><div class="bv grn">${cu(v.nuevos,'+')}</div><div class="bs">${v.nuevosS}</div></div>`;
+
+  /* EMBUDO */
+  const base=Math.max(1,m.ref);
+  const w=x=>Math.max(8,Math.min(100,x*100/base));
+  $('funnel').innerHTML=
+   `<div class="st"><div class="nm">Referidos<small>${N(a.A)} embajadores que refirieron</small></div><div class="bw a" style="--w:100%"><b>${cu(m.ref)}</b></div></div>
+    <div class="cv">${P1(m.prev,m.ref)} pasan a preventa</div>
+    <div class="st"><div class="nm">Preventas<small>${N(m.vinc)} del reporte + ${N(m.man)} a mano</small></div><div class="bw b" style="--w:${w(m.prev)}%"><b>${cu(m.prev)}</b></div></div>
+    <div class="cv">${P1(m.ent,m.prev)} de las preventas se entregan</div>
+    <div class="st"><div class="nm">Entregas<small>${P1(m.ent,m.ref)} de los referidos</small></div><div class="bw c" style="--w:${w(m.ent)}%"><b>${cu(m.ent)}</b></div></div>`;
+
+  /* EMBAJADORES */
   $('tot').innerHTML=
-   `<div><div class="bl">Total de embajadores</div><div class="bv lime">${cu(k.tot)}</div><div class="bs">registrados en el programa (sin duplicados por DNI)</div></div>
-    <div><div class="bl">Nuestros</div><div class="bv">${cu(k.emp)}</div><div class="bs">empleados del grupo</div></div>
-    <div><div class="bl">Externos</div><div class="bv">${cu(k.ext)}</div><div class="bs">clientes y otros</div></div>
-    <div><div class="bl">Nuevos registros</div><div class="bv grn">${cu(k.nuevos,'+')}</div><div class="bs">desde que se empezó a medir · esta semana: <b>+${N(k.nuevosSem)}</b></div></div>`;
+   `<div><div class="bl">Total de embajadores</div><div class="bv lime">${cu(v.tot)}</div><div class="bs">registrados en el programa (sin duplicados por DNI)</div></div>
+    <div><div class="bl">Nuestros</div><div class="bv">${cu(v.emp)}</div><div class="bs">empleados del grupo</div></div>
+    <div><div class="bl">Externos</div><div class="bv">${cu(v.ext)}</div><div class="bs">clientes y otros</div></div>
+    <div><div class="bl">Nuevos registros</div><div class="bv grn">${cu(v.nuevos,'+')}</div><div class="bs">${all?'desde que se empezó a medir · ':''}${v.nuevosS}</div></div>`;
   $('actbox').innerHTML=
-   `<div class="ch-h"><div class="ch-t">Embajadores que están usando el programa — refirieron gente</div><div class="ch-n">desde que arrancó el programa</div></div>
-    <div class="fg">
-     <div class="fc"><div class="fv lime">${cu(a.A)}</div><div class="fl">Embajadores activos</div><div class="fs">cargaron al menos 1 referido desde que arrancó el programa</div></div>
-     <div class="fc"><div class="fv">${cu(Math.round(a.A*100/(k.tot||1)),'p')}</div><div class="fl">Del padrón</div><div class="fs">de ${N(k.tot)} registrados (empleados + externos)</div></div>
-     <div class="fc"><div class="fv">${cu(a.E)}</div><div class="fl">Nuestros</div><div class="fs">empleados · ${P(a.E,k.emp)} de ${N(k.emp)} registrados</div></div>
-     <div class="fc"><div class="fv">${cu(a.X)}</div><div class="fl">Externos</div><div class="fs">clientes y otros · ${P(a.X,k.ext)} de ${N(k.ext)} registrados</div></div>
+   `<div class="ch-h"><div class="ch-t">Embajadores que están usando el programa — refirieron gente</div><div class="ch-n">${v.per}</div></div>
+    <div class="fg5">
+     <div class="fc"><div class="fv lime">${cu(a.A)}</div><div class="fl">Embajadores activos</div><div class="fs">cargaron al menos 1 referido ${v.per}</div></div>
+     <div class="fc"><div class="fv">${cu(Math.round(a.A*100/(v.tot||1)),'p')}</div><div class="fl">Del padrón</div><div class="fs">de ${N(v.tot)} registrados (empleados + externos)</div></div>
+     <div class="fc"><div class="fv">${cu(a.E)}</div><div class="fl">Nuestros</div><div class="fs">empleados · ${P(a.E,v.emp)} de ${N(v.emp)} registrados</div></div>
+     <div class="fc"><div class="fv">${cu(a.X)}</div><div class="fl">Externos</div><div class="fs">clientes y otros · ${P(a.X,v.ext)} de ${N(v.ext)} registrados</div></div>
      <div class="fc"><div class="fv">${cu(a.M)}</div><div class="fl">Refirieron 2 o más</div><div class="fs">repetidores · ${a.A?(a.R/a.A).toFixed(1).replace('.',','):'0'} referidos por embajador activo</div></div>
     </div>`;
 
-  /* preventas y entregas */
-  $('pe').innerHTML=
-   `<div class="plus"><div class="t">Referidos con preventa</div><div class="n">${cu(m.prev)}</div>
-      <div class="d">de <b>${N(m.ref)}</b> referidos (<b>${P(m.prev,m.ref)}</b>)<br>${N(m.vinc)} del reporte + ${N(m.man)} cargadas a mano<br>${N(m.vsf)} esperan entrega</div>${m.dudosas?`<div class="w">⚠ ${N(m.dudosas)} con vínculo dudoso, NO sumadas</div>`:''}</div>
-    <div class="plus"><div class="t">Entregas</div><div class="n">${cu(m.ent)}</div>
-      <div class="d"><b>${P(m.ent,m.prev)}</b> de las preventas · <b>${P(m.ent,m.ref)}</b> de los referidos<br>${N(m.entSis)} del reporte + ${N(m.man)} cargadas a mano<br>${N(n.pagadas)} con beneficio pagado · ${N(m.ent-n.pagadas)} por pagar</div></div>`;
-  const fc=(v,l,sub,w,cls)=>`<div class="fc"><div class="fv ${cls||''}">${cu(v)}</div><div class="fl">${l}</div><div class="fs">${sub}</div><div class="bar"><i style="--w:${w}%"></i></div></div>`;
-  $('embudo').innerHTML=
-   `<div class="ch-t" style="margin-bottom:16px">Embajadores → Referidos → Preventa → Entregados</div>
-    <div class="fg f4">
-     ${fc(m.emb,'Embajadores','que ya refirieron · '+N(a.E)+' nuestros · '+N(a.X)+' externos',100)}
-     ${fc(m.ref,'Referidos',(m.emb?(m.ref/m.emb).toFixed(1).replace('.',','):'0')+' por embajador · '+N(m.refEmp)+' de empleados · '+N(m.refExt)+' de externos',100)}
-     ${fc(m.prev,'Preventa',P1(m.prev,m.ref)+' de los referidos · '+N(m.vinc)+' del reporte + '+N(m.man)+' manuales',m.ref?Math.max(3,m.prev*100/m.ref):0,'lime')}
-     ${fc(m.ent,'Entregados',P1(m.ent,m.prev)+' de las preventas · '+P1(m.ent,m.ref)+' de los referidos',m.ref?Math.max(3,m.ent*100/m.ref):0,'grn')}
-    </div>`;
-
-  /* semana (más abajo) */
-  $('cards').innerHTML=
+  /* MOVIMIENTO */
+  const s=D.semanas||[],cur=s[s.length-1]||{},prv=s[s.length-2];
+  $('cards').innerHTML=all?
    `<div class="kc"><div class="bl">Refirieron esta semana</div><div class="bv">${cu(cur.referidores||0)}</div><div class="bs">${N(cur.referidos||0)} referidos nuevos${prv?'<br>semana anterior: <b>'+N(prv.referidores)+'</b> personas':''}</div></div>
-    <div class="kc"><div class="bl">Inscriptos nuevos · 30 días</div><div class="bv">${cu(k.nuevos30)}</div><div class="bs">${N(k.nuevos7)} en los últimos 7 días</div></div>`;
-  const lab=s.map(x=>fm(x.lunes));
-  LAZY['c-ref']={type:'bar',data:{labels:lab,datasets:[{label:'Personas que refirieron',data:s.map(x=>x.referidores),backgroundColor:LIME,borderRadius:3},{label:'Referidos recibidos',data:s.map(x=>x.referidos),backgroundColor:GRY,borderRadius:3}]},options:{maintainAspectRatio:false,animation:{duration:1600,easing:'easeOutQuart'},scales:{x:{grid:{display:false}},y:AX},plugins:{legend:{position:'bottom'}}}};
-  LAZY['c-new']={type:'bar',data:{labels:lab,datasets:[{label:'Inscriptos nuevos',data:s.map(x=>x.nuevos),backgroundColor:LIME,borderRadius:3}]},options:{maintainAspectRatio:false,animation:{duration:1600,easing:'easeOutQuart'},scales:{x:{grid:{display:false}},y:AX},plugins:{legend:{display:false}}}};
+    <div class="kc"><div class="bl">Inscriptos nuevos · 30 días</div><div class="bv">${cu(D.kpi.nuevos30)}</div><div class="bs">${N(D.kpi.nuevos7)} en los últimos 7 días</div></div>`:
+   `<div class="kc"><div class="bl">Refirieron en ${mName(SEL)}</div><div class="bv">${cu(a.A)}</div><div class="bs">personas distintas · ${N(m.ref)} referidos recibidos</div></div>
+    <div class="kc"><div class="bl">Inscriptos nuevos en ${mName(SEL)}</div><div class="bv">${cu(v.nuevos)}</div><div class="bs">nuevos embajadores registrados en el mes</div></div>`;
+  const ws=weeksFor(),lab=ws.map(x=>fm(x.lunes));
+  const base0={maintainAspectRatio:false,animation:{duration:1600,easing:'easeOutQuart'}};
+  LAZY['c-ref']={type:'bar',data:{labels:lab,datasets:[{label:'Personas que refirieron',data:ws.map(x=>x.referidores),backgroundColor:LIME,borderRadius:3},{label:'Referidos recibidos',data:ws.map(x=>x.referidos),backgroundColor:GRY,borderRadius:3}]},options:{...base0,scales:{x:{grid:{display:false}},y:AX},plugins:{legend:{position:'bottom'}}}};
+  LAZY['c-new']={type:'bar',data:{labels:lab,datasets:[{label:'Inscriptos nuevos',data:ws.map(x=>x.nuevos),backgroundColor:LIME,borderRadius:3}]},options:{...base0,scales:{x:{grid:{display:false}},y:AX},plugins:{legend:{display:false}}}};
+  ['c-ref','c-new'].forEach(id=>{if(CH[id])mkChart(id);});   // si ya estaba dibujado, se redibuja con el nuevo filtro
+  observe($('app'));
+}
 
-  /* control */
-  const row=(x,y,c)=>'<tr'+(c?' class="trt"':'')+'><td>'+x+'</td><td>'+y+'</td></tr>';
-  $('t-ent').innerHTML=row('Entregas según el reporte de Preventas',N(m.entSis))+row('+ Entregas cargadas a mano',N(m.man))+row('Total de entregas',N(m.ent),1)+row('Preventas sin entrega todavía',N(m.vsf))+row('Entregas con beneficio ya pagado',N(n.pagadas))+row('Entregas con beneficio pendiente',N(m.ent-n.pagadas));
-  const o=d.control||{};
-  $('t-out').innerHTML=row('Vínculos dudosos (no se cuentan)',N(m.dudosas))+row('Trámites sin CRM (pruebas / DNI inválido)',N(o.sinCRM))+row('Referidos cargados',N(m.ref))+row('Referidos sin preventa',N(m.ref-m.prev));
-  $('out-note').innerHTML='Beneficio pendiente de pago estimado: <b>$'+N(n.montoPend)+'</b>. '+(m.dudosas?'Hay <b style="color:var(--amb)">'+N(m.dudosas)+' vínculos dudosos</b> por revisar: si se confirman, suman preventas y entregas.':'No hay vínculos dudosos pendientes.');
+function buildMonths(){
+  const ms=Object.keys(D.meses||{}).filter(k=>{const x=D.meses[k];return x.emb.ref>0||x.emb.ent>0||x.emb.prev>0;}).sort().reverse();
+  const cur=new Date().toISOString().slice(0,7);
+  if(!ms.length){$('months').innerHTML='';SEL='all';return;}
+  SEL=ms.includes(cur)?cur:ms[0];
+  const yr=new Date().getFullYear();
+  const pill=(k,t)=>`<button class="mp" data-k="${k}">${t}</button>`;
+  $('months').innerHTML='<span class="lbl">Ver</span>'+ms.slice(0,6).reverse().map(k=>pill(k,mName(k)+(+k.slice(0,4)!==yr?' '+k.slice(2,4):''))).join('')+pill('all','Todo');
+  const mark=()=>document.querySelectorAll('.ger .mp').forEach(b=>b.classList.toggle('on',b.dataset.k===SEL));
+  document.querySelectorAll('.ger .mp').forEach(b=>b.onclick=()=>{SEL=b.dataset.k;mark();paint();});
+  mark();
+}
 
+function render(R){
+  const d=R.datos;D=d;
+  if(!d.kpi){msg('<b>El resumen guardado es de la versión anterior.</b> Abrí la página de métricas (con datos cargados) una vez para actualizarlo y volvé acá.');return;}
+  $('stamp').innerHTML='Actualizado<br><b>'+new Date(R.actualizado||d.generado).toLocaleString('es-AR',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'})+'</b>';
+  buildMonths();
   $('app').classList.remove('hid');
-  initFx();
+  paint();
 }
 
 /* datos de ejemplo (solo con ?demo=1) */
 const _w=[];for(let i=12;i>=0;i--){const dd=new Date(2026,11,21-7*i);_w.push({lunes:dd.toISOString().slice(0,10),referidores:6+(i*7%9),referidos:10+(i*11%17),nuevos:2+(i*5%8),entregas:(i*3%6)});}
 const DEMO={dia:'2026-12-23',actualizado:'2026-12-23T12:00:00Z',datos:{generado:'2026-12-23T12:00:00Z',
-  embajadores:{nuevos30:31,nuevos7:4},semanas:_w,control:{sinCRM:0},
-  entregas:{total:38,delReporte:30,manuales:8,pagadas:31,montoPend:3500000},
+  semanas:_w,control:{sinCRM:0},entregas:{total:38,delReporte:30,manuales:8,pagadas:31,montoPend:3500000},
   kpi:{tot:585,emp:496,ext:89,nuevos:163,nuevosSem:4,nuevos7:4,nuevos30:31,act:{A:164,E:138,X:26,M:101,R:490},
-       emb:{emb:164,ref:490,refEmp:430,refExt:60,vinc:61,man:8,prev:69,ent:38,entSis:30,vsf:31,dudosas:17}}}};
+       emb:{emb:164,ref:490,refEmp:430,refExt:60,vinc:61,man:8,prev:69,ent:38,entSis:30,vsf:31,dudosas:1}},
+  meses:{'2026-12':{nuevos:16,pagadas:3,montoPend:1500000,act:{A:48,E:42,X:6,M:11,R:65},emb:{emb:48,ref:65,refEmp:58,refExt:7,vinc:14,man:2,prev:16,ent:9,entSis:7,vsf:7,dudosas:0}},
+         '2026-11':{nuevos:41,pagadas:12,montoPend:0,act:{A:70,E:60,X:10,M:30,R:140},emb:{emb:70,ref:140,refEmp:120,refExt:20,vinc:25,man:3,prev:28,ent:19,entSis:16,vsf:9,dudosas:0}},
+         '2026-10':{nuevos:55,pagadas:10,montoPend:0,act:{A:80,E:70,X:10,M:35,R:160},emb:{emb:80,ref:160,refEmp:140,refExt:20,vinc:20,man:3,prev:23,ent:10,entSis:7,vsf:13,dudosas:0}}}}};
 
 load().then(R=>{if(R)render(R);}).catch(e=>{msg('Error: '+(e&&e.message||e));});
 </script></body></html>
