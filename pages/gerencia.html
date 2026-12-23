@@ -11,9 +11,6 @@
 @font-face{font-family:'DIN Next LT Pro';font-weight:700;src:local('DIN Next LT Pro Bold'),local('DINNextLTPro-Bold'),url('../assets/fonts/DINNextLTPro-Bold.woff2') format('woff2');}
 body,#page{background:#1f2120;}
 header{background:#242625!important;min-height:72px;}
-/* pantalla de carga: logo bien grande */
-#loader .ld-logo{width:auto!important;height:auto!important;margin-bottom:28px}
-#loader .ld-logo img{width:min(82vw,620px)!important;height:auto!important;max-width:none!important;max-height:none!important}
 /* esta página ocupa todo el ancho */
 main.page-content{max-width:none!important;width:100%!important;margin:0!important;padding:0!important}
 
@@ -56,6 +53,17 @@ main.page-content{max-width:none!important;width:100%!important;margin:0!importa
 .ger .fsel{font-size:13px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
 .ger .fsel b{color:var(--lime)}
 @media (max-width:700px){.ger .months{flex-wrap:nowrap;overflow-x:auto;max-width:100%;padding-bottom:4px}.ger .mp{white-space:nowrap;flex:0 0 auto}}
+.ger .rng{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.ger .rng .lbl{font-weight:700;letter-spacing:.14em;text-transform:uppercase;font-size:12px;color:var(--muted)}
+.ger .rng .sep{color:var(--muted)}
+.ger .rng input{background:rgba(255,255,255,.06);border:1px solid var(--line);color:#fff;font:600 14px var(--ff);padding:8px 10px;border-radius:2px;color-scheme:dark}
+.ger .rng input:focus{outline:0;border-color:var(--lime)}
+.ger .mp.go{background:var(--lime);color:#0b0b0a;border-color:var(--lime);font-size:16px;padding:8px 18px}
+.ger .mp.go:hover{color:#0b0b0a;box-shadow:0 0 22px rgba(214,255,82,.45)}
+.ger .live{display:inline-block;width:8px;height:8px;border-radius:50%;background:#f5b942;margin-right:8px;animation:pulse 1.4s ease-in-out infinite}
+.ger .live.ok{background:#4ade80}
+@keyframes pulse{50%{opacity:.25}}
+.ger .wait{padding:60px 0;text-align:center;color:var(--muted);font-size:16px}
 /* selector de mes */
 .ger .months{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .ger .months .lbl{font-weight:700;letter-spacing:.14em;text-transform:uppercase;font-size:12px;color:var(--muted);margin-right:6px}
@@ -203,10 +211,15 @@ main.page-content{max-width:none!important;width:100%!important;margin:0!importa
 <main class="page-content">
 <div class="ger">
 <div id="msg" class="warn"></div>
+<div id="wait" class="wait pd"><span class="live"></span>Cargando datos del programa…</div>
 <div id="app" class="hid">
 
 <!-- FILTRO (queda fijo arriba al hacer scroll) -->
-<div class="fbar pd" id="fbar"><div class="months" id="months"></div><div class="fsel" id="fsel"></div></div>
+<div class="fbar pd" id="fbar">
+  <div class="months" id="months"></div>
+  <div class="rng"><span class="lbl">Fechas</span><input type="date" id="dFrom" aria-label="Desde"><span class="sep">→</span><input type="date" id="dTo" aria-label="Hasta"><button class="mp go" id="dGo">Ver</button></div>
+  <div class="fsel" id="fsel"></div>
+</div>
 
 <!-- HERO -->
 <section class="hero pd">
@@ -265,13 +278,10 @@ async function getClient(){
   if(SB_URL&&SB_KEY&&window.supabase)return window.supabase.createClient(SB_URL,SB_KEY);
   return null;
 }
-async function load(){
-  if(/[?&]demo=1/.test(location.search)){msg('<b>VISTA DE EJEMPLO.</b> Estos números son inventados, solo sirven para ver el diseño.');return DEMO;}
-  const sb=await getClient();
-  if(!sb){msg('<b>Falta conectar la base.</b> Completá <code>SB_URL</code> y <code>SB_KEY</code> al inicio del script, o abrí este tablero dentro de la app.');return null;}
+async function load(){            // último resumen guardado (respaldo para mostrar algo enseguida); en silencio si falla
+  const sb=await getClient();if(!sb)return null;
   const {data,error}=await sb.from('emb_resumen').select('dia,datos,actualizado').order('dia',{ascending:false}).limit(1);
-  if(error){msg('<b>No se pudo leer el resumen.</b> Corré <code>supabase_resumen_gerencia.sql</code> en Supabase y abrí la página de métricas una vez para que se genere el primer resumen. ('+(error.message||error)+')');return null;}
-  if(!data||!data.length){msg('<b>Todavía no hay resumen guardado.</b> Abrí la página de métricas (con datos cargados) una vez y volvé a esta página.');return null;}
+  if(error||!data||!data.length)return null;
   return data[0];
 }
 
@@ -304,19 +314,34 @@ const VAL={id:'val',afterDatasetsDraw(ch){const ctx=ch.ctx;ctx.save();ctx.font="
     meta.data.forEach((bar,j)=>{const v=vals[j];if(!v)return;if(!(few||v>=mx*.7||j===vals.length-1))return;ctx.fillStyle=ds.lblColor||'#fff';ctx.fillText(N(v),bar.x,bar.y-5);});});ctx.restore();}};
 const AX={grid:{color:'rgba(255,255,255,.07)'},ticks:{precision:0}};
 const LIME='#D6FF52',GRY='#6b716c';
-let D=null,SEL='all';
+let D=null,SEL=null;
 
-/* datos de la vista según el filtro (todo el programa / un mes) */
+/* ── período elegido: 'all' | 'YYYY-MM' | 'range' ── */
+let RANGE=null;const CACHE={};
+const fd=d=>d.toLocaleDateString('es-AR',{day:'2-digit',month:'2-digit',year:'numeric'});
+function bounds(){            // [desde, hasta) del filtro (null = sin límite)
+  if(SEL==='all')return [null,null];
+  if(SEL==='range')return [RANGE.from,RANGE.to];
+  const a=new Date(SEL+'-01T00:00:00');return [a,new Date(a.getFullYear(),a.getMonth()+1,1)];
+}
+function getPack(){
+  if(SEL==='all')return {nuevos:D.kpi.nuevos,pagadas:(D.entregas||{}).pagadas||0,montoPend:(D.entregas||{}).montoPend||0,act:D.kpi.act,emb:D.kpi.emb};
+  if(SEL!=='range'&&D.meses&&D.meses[SEL])return D.meses[SEL];
+  if(!LIVE)return null;
+  const [a,b]=bounds(),key=(a?+a:'')+'|'+(b?+b:'');
+  if(!CACHE[key])CACHE[key]=LIVE.gerPack(a,b);
+  return CACHE[key];
+}
 function VM(){
-  const k=D.kpi,n=D.entregas||{};
-  if(SEL==='all')return {lbl:'todo el programa',per:'desde que arrancó el programa',tot:k.tot,emp:k.emp,ext:k.ext,nuevos:k.nuevos,nuevosS:'esta semana: <b>+'+N(k.nuevosSem)+'</b>',act:k.act,m:k.emb,pag:n.pagadas||0,monto:n.montoPend||0};
-  const x=D.meses[SEL],mm=mName(SEL,true);
-  return {lbl:mm,per:'en '+mName(SEL),tot:k.tot,emp:k.emp,ext:k.ext,nuevos:x.nuevos,nuevosS:'registrados en '+mName(SEL),act:x.act,m:x.emb,pag:x.pagadas||0,monto:x.montoPend||0};
+  const k=D.kpi,x=getPack();if(!x)return null;
+  if(SEL==='all')return {lbl:'todo el programa',short:'todo el programa',per:'desde que arrancó el programa',tot:k.tot,emp:k.emp,ext:k.ext,nuevos:x.nuevos,nuevosS:'esta semana: <b>+'+N(k.nuevosSem)+'</b>',act:x.act,m:x.emb,pag:x.pagadas||0,monto:x.montoPend||0};
+  if(SEL==='range'){const t=RANGE.lbl;return {lbl:t,short:'el período',per:'entre '+t.replace(' → ',' y '),tot:k.tot,emp:k.emp,ext:k.ext,nuevos:x.nuevos,nuevosS:'registrados en el período',act:x.act,m:x.emb,pag:x.pagadas||0,monto:x.montoPend||0};}
+  return {lbl:mName(SEL,true),short:mName(SEL),per:'en '+mName(SEL),tot:k.tot,emp:k.emp,ext:k.ext,nuevos:x.nuevos,nuevosS:'registrados en '+mName(SEL),act:x.act,m:x.emb,pag:x.pagadas||0,monto:x.montoPend||0};
 }
 function weeksFor(){
   const s=D.semanas||[];if(SEL==='all')return s;
-  const a=new Date(SEL+'-01T12:00:00'),b=new Date(a.getFullYear(),a.getMonth()+1,1,12);
-  return s.filter(w=>{const l=new Date(w.lunes+'T12:00:00'),f=new Date(l.getTime()+6*864e5);return f>=a&&l<b;});
+  const [a,b]=bounds(),A=a||new Date(0),B=b||new Date(8.64e15);
+  return s.filter(w=>{const l=new Date(w.lunes+'T12:00:00'),f=new Date(l.getTime()+6*864e5);return f>=A&&l<B;});
 }
 
 function ring(pct,txt){const off=326.7*(1-Math.min(1,pct/100));
@@ -324,7 +349,9 @@ function ring(pct,txt){const off=326.7*(1-Math.min(1,pct/100));
 
 function paint(){
   $('funnel').classList.remove('go');
-  const v=VM();$('fsel').innerHTML='Mostrando: <b>'+v.lbl+'</b>',m=v.m,a=v.act,all=SEL==='all';
+  const v=VM();
+  if(!v){$('fsel').innerHTML='<span class="live"></span>Calculando período…';return;}
+  $('fsel').innerHTML='Mostrando: <b>'+v.lbl+'</b>',m=v.m,a=v.act,all=SEL==='all';
   const tick=[[N(m.prev),'preventas'],[N(m.ent),'entregas'],[N(m.ref),'referidos'],[N(a.A),'embajadores activos'],[N(v.tot),'embajadores registrados'],['+'+N(v.nuevos),'nuevos registros']];
   const one=tick.map(x=>'<span>'+x[0]+' '+x[1]+'<em>✚</em></span>').join('');
   $('tick').innerHTML=one+one+one+one;
@@ -374,8 +401,8 @@ function paint(){
   $('cards').innerHTML=all?
    `<div class="kc"><div class="bl">Refirieron esta semana</div><div class="bv">${cu(cur.referidores||0)}</div><div class="bs">${N(cur.referidos||0)} referidos nuevos${prv?'<br>semana anterior: <b>'+N(prv.referidores)+'</b> personas':''}</div></div>
     <div class="kc"><div class="bl">Inscriptos nuevos · 30 días</div><div class="bv">${cu(D.kpi.nuevos30)}</div><div class="bs">${N(D.kpi.nuevos7)} en los últimos 7 días</div></div>`:
-   `<div class="kc"><div class="bl">Refirieron en ${mName(SEL)}</div><div class="bv">${cu(a.A)}</div><div class="bs">personas distintas · ${N(m.ref)} referidos recibidos</div></div>
-    <div class="kc"><div class="bl">Inscriptos nuevos en ${mName(SEL)}</div><div class="bv">${cu(v.nuevos)}</div><div class="bs">nuevos embajadores registrados en el mes</div></div>`;
+   `<div class="kc"><div class="bl">Refirieron en ${v.short}</div><div class="bv">${cu(a.A)}</div><div class="bs">personas distintas · ${N(m.ref)} referidos recibidos</div></div>
+    <div class="kc"><div class="bl">Inscriptos nuevos en ${v.short}</div><div class="bv">${cu(v.nuevos)}</div><div class="bs">nuevos embajadores registrados en ${all?'el programa':'el período'}</div></div>`;
   const ws=weeksFor(),lab=ws.map(x=>fm(x.lunes));
   const base0={maintainAspectRatio:false,layout:{padding:{top:22}},animation:{duration:1600,easing:'easeOutQuart'}};
   LAZY['c-ref']={type:'bar',data:{labels:lab,datasets:[{label:'Personas que refirieron',data:ws.map(x=>x.referidores),backgroundColor:LIME,lblColor:LIME,borderRadius:3},{label:'Referidos recibidos',data:ws.map(x=>x.referidos),backgroundColor:GRY,lblColor:'#fff',borderRadius:3}]},plugins:[VAL],options:{...base0,scales:{x:{grid:{display:false}},y:AX},plugins:{legend:{position:'bottom'}}}};
@@ -384,27 +411,65 @@ function paint(){
   observe($('app'));
 }
 
+let LIVE=null,HAVE=false;
+function monthKeys(){
+  const ks=Object.keys(D.meses||{}).filter(k=>{const x=D.meses[k];return x&&(x.emb.ref>0||x.emb.ent>0||x.emb.prev>0);}).sort().reverse();
+  if(ks.length)return ks.slice(0,12);
+  const n=new Date(),out=[];for(let i=0;i<3;i++){const d=new Date(n.getFullYear(),n.getMonth()-i,1);out.push(d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0'));}
+  return out;
+}
+function mark(){document.querySelectorAll('.ger .mp[data-k]').forEach(b=>b.classList.toggle('on',b.dataset.k===SEL));}
 function buildMonths(){
-  const ms=Object.keys(D.meses||{}).filter(k=>{const x=D.meses[k];return x.emb.ref>0||x.emb.ent>0||x.emb.prev>0;}).sort().reverse();
-  const cur=new Date().toISOString().slice(0,7);
-  if(!ms.length){SEL='all';$('months').innerHTML='<span class="lbl">Ver por mes</span><span class="mnote">El filtro se activa cuando abrís <b>Métricas</b> una vez (con el archivo <b>metricas.html</b> nuevo subido): ahí se guardan los datos de cada mes.</span>';return;}
-  SEL=ms.includes(cur)?cur:ms[0];
-  const yr=new Date().getFullYear();
+  const ms=monthKeys(),yr=new Date().getFullYear(),cur=new Date().toISOString().slice(0,7);
+  if(SEL!=='all'&&SEL!=='range'&&!ms.includes(SEL))SEL=null;
+  if(!SEL)SEL=ms.includes(cur)?cur:ms[0];
   const pill=(k,t)=>`<button class="mp" data-k="${k}">${t}</button>`;
-  $('months').innerHTML='<span class="lbl">Período</span>'+ms.slice(0,12).reverse().map(k=>pill(k,mName(k)+(+k.slice(0,4)!==yr?' '+k.slice(2,4):''))).join('')+pill('all','Todo el programa');
-  const mark=()=>document.querySelectorAll('.ger .mp').forEach(b=>b.classList.toggle('on',b.dataset.k===SEL));
-  document.querySelectorAll('.ger .mp').forEach(b=>b.onclick=()=>{SEL=b.dataset.k;mark();paint();});
+  $('months').innerHTML='<span class="lbl">Período</span>'+ms.slice().reverse().map(k=>pill(k,mName(k)+(+k.slice(0,4)!==yr?' '+k.slice(2,4):''))).join('')+pill('all','Todo el programa');
+  document.querySelectorAll('.ger .mp[data-k]').forEach(b=>b.onclick=()=>{SEL=b.dataset.k;$('dFrom').value='';$('dTo').value='';mark();paint();});
   mark();
 }
+function applyRange(){
+  const f=$('dFrom').value,t=$('dTo').value;if(!f&&!t)return;
+  let A=f?new Date(f+'T00:00:00'):null,Bi=t?new Date(t+'T00:00:00'):null;
+  if(A&&Bi&&A>Bi){const x=A;A=Bi;Bi=x;}
+  const today=new Date();today.setHours(0,0,0,0);const last=Bi||today;
+  RANGE={from:A,to:new Date(last.getFullYear(),last.getMonth(),last.getDate()+1),lbl:(A?fd(A):'inicio')+' → '+fd(last)};
+  SEL='range';mark();paint();
+}
+function status(){
+  const el=$('stamp');if(!D)return;
+  const t=new Date(LIVE&&HAVE?Date.now():(STORED_AT||Date.now())).toLocaleString('es-AR',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'});
+  el.innerHTML=HAVE?'<span class="live ok"></span>Datos en vivo · <b>'+t+'</b>':'<span class="live"></span>Actualizando datos en vivo… · último resumen: <b>'+t+'</b>';
+}
+let STORED_AT=null;
+function onData(d,at,live){
+  D=d;HAVE=!!live;if(at)STORED_AT=at;
+  for(const k in CACHE)delete CACHE[k];
+  $('wait').classList.add('hid');
+  buildMonths();$('app').classList.remove('hid');
+  status();paint();
+}
 
-function render(R){
-  const d=R.datos;D=d;
-  if(!d.kpi){msg('<b>El resumen guardado es de la versión anterior.</b> Abrí la página de métricas (con datos cargados) una vez para actualizarlo y volvé acá.');return;}
-  $('stamp').innerHTML='Actualizado: <b>'+new Date(R.actualizado||d.generado).toLocaleString('es-AR',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'})+'</b>';
-  try{const h=document.querySelector('header'),ps=getComputedStyle(h).position;document.querySelector('.ger').style.setProperty('--ftop',(ps==='sticky'||ps==='fixed')?h.offsetHeight+'px':'0px');}catch(e){}
-  buildMonths();
-  $('app').classList.remove('hid');
-  paint();
+/* ── datos en vivo: carga Métricas (misma sesión) en un marco oculto y le pide los números de cualquier período ── */
+function sig(o){try{return JSON.stringify({...o,generado:0});}catch(e){return '';}}
+function startLive(){
+  return new Promise(res=>{
+    const f=document.createElement('iframe');f.src='metricas.html?embed=1#dash';f.setAttribute('aria-hidden','true');f.tabIndex=-1;
+    f.style.cssText='position:absolute;left:-99999px;top:0;width:1280px;height:800px;border:0;visibility:hidden;pointer-events:none';
+    document.body.appendChild(f);
+    const t0=Date.now();let last='',stable=0;
+    const iv=setInterval(()=>{
+      try{
+        const w=f.contentWindow;
+        if(w&&w.gerReady&&w.gerReady()){
+          const d=w.gerData();if(!d){return;}
+          const sg=sig(d);if(sg===last){stable++;}else{stable=0;last=sg;}
+          if(stable>=2){clearInterval(iv);LIVE=w;res({datos:d});}      // los mismos números 3 veces seguidas = ya terminó de cargar todo
+        }
+      }catch(e){}
+      if(Date.now()-t0>150000){clearInterval(iv);res(null);}
+    },1500);
+  });
 }
 
 /* datos de ejemplo (solo con ?demo=1) */
@@ -417,6 +482,22 @@ const DEMO={dia:'2026-12-23',actualizado:'2026-12-23T12:00:00Z',datos:{generado:
          '2026-11':{nuevos:41,pagadas:12,montoPend:0,act:{A:70,E:60,X:10,M:30,R:140},emb:{emb:70,ref:140,refEmp:120,refExt:20,vinc:25,man:3,prev:28,ent:19,entSis:16,vsf:9,dudosas:0}},
          '2026-10':{nuevos:55,pagadas:10,montoPend:0,act:{A:80,E:70,X:10,M:35,R:160},emb:{emb:80,ref:160,refEmp:140,refExt:20,vinc:20,man:3,prev:23,ent:10,entSis:7,vsf:13,dudosas:0}}}}};
 
-if(/[?&]nomes=1/.test(location.search))delete DEMO.datos.meses;
-load().then(R=>{if(R)render(R);}).catch(e=>{msg('Error: '+(e&&e.message||e));});
+const DEMO_MODE=/[?&]demo=1/.test(location.search);
+async function start(){
+  if(DEMO_MODE){
+    msg('<b>VISTA DE EJEMPLO.</b> Estos números son inventados, solo sirven para ver el diseño.');
+    LIVE={gerPack:(a,b)=>JSON.parse(JSON.stringify(DEMO.datos.meses['2026-12']))};
+    onData(DEMO.datos,DEMO.actualizado,true);return;
+  }
+  const live=startLive();                                    // en paralelo
+  const stored=await load().catch(()=>null);                 // último resumen guardado (para mostrar algo enseguida)
+  if(stored&&stored.datos&&stored.datos.kpi&&!HAVE)onData(stored.datos,stored.actualizado,false);
+  const L=await live;
+  if(L)onData(L.datos,Date.now(),true);
+  else if(!D){$('wait').classList.add('hid');msg('<b>No se pudieron cargar los datos.</b> Probá recargar la página. Si sigue igual, abrí la página de métricas y verificá que carguen los datos.');}
+  else status();
+}
+$('dGo').onclick=applyRange;
+['dFrom','dTo'].forEach(id=>$(id).addEventListener('keydown',e=>{if(e.key==='Enter')applyRange();}));
+start();
 </script></body></html>
