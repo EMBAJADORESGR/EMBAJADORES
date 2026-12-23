@@ -1,55 +1,69 @@
 <!DOCTYPE html>
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Programa de Embajadores — Tablero de gerencia</title>
+<title>Gerencia — Grupo Randazzo Embajadores</title>
+<link rel="stylesheet" href="../assets/common.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700;800&family=Archivo:wdth,wght@125,800..900&display=swap">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
 <style>
-:root{--bg:#000;--card:#0f1110;--line:rgba(255,255,255,.10);--txt:#fff;--mut:#9aa09b;--lime:#D6FF52;--l10:rgba(214,255,82,.10);--l30:rgba(214,255,82,.30);--amb:#f5b942}
-*{box-sizing:border-box}html{overflow-x:hidden}
-body{margin:0;background:var(--bg);color:var(--txt);font-family:"DIN Next LT Pro","DIN Next",Arial,Helvetica,sans-serif;-webkit-font-smoothing:antialiased}
-.wrap{padding:28px clamp(16px,3vw,40px) 48px}
-header{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:26px;padding-bottom:18px;border-bottom:1px solid var(--line)}
-h1{margin:0;font-size:clamp(22px,3vw,34px);font-weight:800;letter-spacing:.5px;text-transform:uppercase}
-h1 span{color:var(--lime)}
-.sub{color:var(--mut);font-size:13px;margin-top:6px}
-.stamp{font-size:12px;color:var(--mut);text-align:right;line-height:1.6}
-.stamp b{color:var(--lime);font-weight:700}
-.sec{font-size:12px;letter-spacing:3px;color:var(--lime);font-weight:700;margin:30px 0 12px;text-transform:uppercase}
-.kpis{display:grid;grid-template-columns:repeat(6,1fr);gap:12px}
-.k{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px 16px 14px;position:relative;overflow:hidden}
-.k:before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--lime)}
-.k .l{font-size:11px;letter-spacing:1.5px;color:var(--mut);text-transform:uppercase;font-weight:700;min-height:28px}
-.k .v{font-size:clamp(30px,3.2vw,44px);font-weight:800;margin:6px 0 4px;line-height:1}
-.k .s{font-size:12px;color:var(--mut);line-height:1.45}
-.k .s b{color:var(--txt)}
-.up{color:var(--lime)}
-.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
-.box{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:18px}
-.box h3{margin:0 0 4px;font-size:14px;letter-spacing:1px;text-transform:uppercase}
-.box p.d{margin:0 0 12px;color:var(--mut);font-size:12px;line-height:1.5}
-.ch{position:relative;height:250px}
-.fun{display:flex;align-items:stretch;gap:0;margin-top:4px}
-.fs{flex:1;padding:14px 16px;background:var(--l10);border:1px solid var(--l30);position:relative;margin-right:-1px}
-.fs:first-child{border-radius:10px 0 0 10px}.fs:last-child{border-radius:0 10px 10px 0}
-.fs .n{font-size:clamp(28px,3vw,40px);font-weight:800}
-.fs .t{font-size:11px;letter-spacing:1.5px;color:var(--mut);text-transform:uppercase;font-weight:700}
-.fs .c{font-size:12px;color:var(--lime);margin-top:4px}
-table{width:100%;border-collapse:collapse;font-size:13px}
-td{padding:9px 0;border-bottom:1px solid var(--line)}td:last-child{text-align:right;font-weight:700}
-tr.tot td{border-bottom:0;color:var(--lime);font-size:15px;padding-top:12px}
-.note{margin-top:12px;font-size:12px;color:var(--mut);line-height:1.55}
-.warn{border:1px solid rgba(245,185,66,.4);background:rgba(245,185,66,.08);color:var(--amb);border-radius:8px;padding:12px 14px;font-size:13px;line-height:1.55;margin-bottom:16px}
-#msg{display:none}
-footer{margin-top:34px;color:var(--mut);font-size:11px;line-height:1.6;border-top:1px solid var(--line);padding-top:14px}
-@media(max-width:1200px){.kpis{grid-template-columns:repeat(3,1fr)}}
-@media(max-width:760px){.kpis{grid-template-columns:repeat(2,1fr)}.grid2,.grid3{grid-template-columns:1fr}.fun{flex-direction:column}.fs{margin:0 0 -1px!important;border-radius:0!important}.fs:first-child{border-radius:10px 10px 0 0!important}.fs:last-child{border-radius:0 0 10px 10px!important}.stamp{text-align:left}}
+.ger{--gbg:#000;--card:#0f1110;--line:rgba(255,255,255,.10);--txt:#fff;--mut:#9aa09b;--lime:#D6FF52;--l10:rgba(214,255,82,.10);--l30:rgba(214,255,82,.30);--amb:#f5b942;color:var(--txt);font-family:"DIN Next LT Pro","DIN Next",Arial,Helvetica,sans-serif;max-width:none;width:100%}
+.ger *{box-sizing:border-box}
+.ger .gh{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:26px;padding-bottom:18px;border-bottom:1px solid var(--line)}
+.ger h1{margin:0;font-size:clamp(22px,3vw,34px);font-weight:800;letter-spacing:.5px;text-transform:uppercase}
+.ger h1 span{color:var(--lime)}
+.ger .sub{color:var(--mut);font-size:13px;margin-top:6px}
+.ger .stamp{font-size:12px;color:var(--mut);text-align:right;line-height:1.6}
+.ger .stamp b{color:var(--lime);font-weight:700}
+.ger .sec{font-size:12px;letter-spacing:3px;color:var(--lime);font-weight:700;margin:30px 0 12px;text-transform:uppercase}
+.ger .kpis{display:grid;grid-template-columns:repeat(6,1fr);gap:12px}
+.ger .k{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px 16px 14px;position:relative;overflow:hidden}
+.ger .k:before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--lime)}
+.ger .k .l{font-size:11px;letter-spacing:1.5px;color:var(--mut);text-transform:uppercase;font-weight:700;min-height:28px}
+.ger .k .v{font-size:clamp(30px,3.2vw,44px);font-weight:800;margin:6px 0 4px;line-height:1}
+.ger .k .s{font-size:12px;color:var(--mut);line-height:1.45}
+.ger .k .s b{color:var(--txt)}
+.ger .grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.ger .box{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:18px}
+.ger .box h3{margin:0 0 4px;font-size:14px;letter-spacing:1px;text-transform:uppercase}
+.ger .box p.d{margin:0 0 12px;color:var(--mut);font-size:12px;line-height:1.5}
+.ger .ch{position:relative;height:250px}
+.ger .fun{display:flex;align-items:stretch;margin-top:4px}
+.ger .fs{flex:1;padding:14px 16px;background:#151a0b;border:1px solid var(--l30);margin-right:-1px}
+.ger .fs:first-child{border-radius:10px 0 0 10px}.ger .fs:last-child{border-radius:0 10px 10px 0}
+.ger .fs .n{font-size:clamp(28px,3vw,40px);font-weight:800}
+.ger .fs .t{font-size:11px;letter-spacing:1.5px;color:var(--mut);text-transform:uppercase;font-weight:700}
+.ger .fs .c{font-size:12px;color:var(--lime);margin-top:4px}
+.ger table{width:100%;border-collapse:collapse;font-size:13px}
+.ger td{padding:9px 0;border-bottom:1px solid var(--line);background:none;border-left:0;border-right:0}.ger td:last-child{text-align:right;font-weight:700}
+.ger tr.tot td{border-bottom:0;color:var(--lime);font-size:15px;padding-top:12px}
+.ger .note{margin-top:12px;font-size:12px;color:var(--mut);line-height:1.55}
+.ger .warn{border:1px solid rgba(245,185,66,.4);background:rgba(245,185,66,.08);color:var(--amb);border-radius:8px;padding:12px 14px;font-size:13px;line-height:1.55;margin-bottom:16px}
+.ger #msg{display:none}
+.ger footer{margin-top:34px;color:var(--mut);font-size:11px;line-height:1.6;border-top:1px solid var(--line);padding-top:14px;background:none;position:static}
+@media(max-width:1200px){.ger .kpis{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:760px){.ger .kpis{grid-template-columns:repeat(2,1fr)}.ger .grid2{grid-template-columns:1fr}.ger .fun{flex-direction:column}.ger .fs{margin:0 0 -1px!important;border-radius:0!important}.ger .fs:first-child{border-radius:10px 10px 0 0!important}.ger .fs:last-child{border-radius:0 0 10px 10px!important}.ger .stamp{text-align:left}}
 </style></head><body>
-<div class="wrap">
+<div id="page">
 <header>
+  <a href="programa.html" class="h-logo"><img src="../logo.png" alt="Grupo Randazzo"></a>
+  <div class="h-tabs">
+    <a href="programa.html" class="h-tab">PROGRAMA</a>
+    <a href="metricas.html" class="h-tab">M&Eacute;TRICAS</a>
+    <a href="material-admin.html" class="h-tab">MATERIAL</a>
+    <a href="comercios.html" class="h-tab">COMERCIOS</a>
+    <a href="gerencia.html" class="h-tab active">GERENCIA</a>
+  </div>
+  <div class="h-right">
+    <span class="h-user" id="navUser"></span>
+    <button class="btn-so" onclick="signOut()">Salir</button>
+  </div>
+</header>
+<main class="page-content">
+<div class="ger">
+<div class="gh">
   <div><h1>Programa de <span>Embajadores</span></h1><div class="sub">Tablero de gerencia · cómo vamos hoy</div></div>
   <div class="stamp" id="stamp">Cargando…</div>
-</header>
+</div>
 <div id="msg" class="warn"></div>
 <div id="app" style="display:none">
 
@@ -90,8 +104,11 @@ footer{margin-top:34px;color:var(--mut);font-size:11px;line-height:1.6;border-to
 </div>
 
 <footer>Los números salen de la misma base que la página de métricas del programa (reporte de Preventas de Celer, padrón de embajadores y cargas manuales). Se actualizan cada vez que se procesan los reportes. "Activos" = embajadores que cargaron al menos un referido en los últimos 30 días.</footer>
-</div></div>
-
+</div>
+</div>
+</main>
+</div>
+<script src="../assets/auth.js"></script>
 <script>
 /* ═══ CONFIGURACIÓN ═══
    Si esta página corre dentro de la misma app que la de métricas, usa su conexión (_sb) y no hay que tocar nada.
