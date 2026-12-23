@@ -10,10 +10,7 @@
 @font-face{font-family:'DIN Next LT Pro';font-weight:500;src:local('DIN Next LT Pro Medium'),local('DINNextLTPro-Medium'),url('../assets/fonts/DINNextLTPro-Medium.woff2') format('woff2');}
 @font-face{font-family:'DIN Next LT Pro';font-weight:700;src:local('DIN Next LT Pro Bold'),local('DINNextLTPro-Bold'),url('../assets/fonts/DINNextLTPro-Bold.woff2') format('woff2');}
 body,#page{background:#1f2120;}
-header{background:rgba(31,33,32,.94)!important;}
-/* logo del encabezado: grande y sin el cuadro negro */
-header .h-logo{width:auto!important;height:auto!important;background:transparent!important;padding:0!important;border:0!important;display:flex;align-items:center}
-header .h-logo img{height:46px!important;width:auto!important;max-width:none!important;object-fit:contain;mix-blend-mode:lighten}
+header{background:#242625!important;min-height:78px;}
 /* esta página ocupa todo el ancho */
 main.page-content{max-width:none!important;width:100%!important;margin:0!important;padding:0!important}
 
@@ -41,12 +38,11 @@ main.page-content{max-width:none!important;width:100%!important;margin:0!importa
   background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='60' height='60'><path d='M30 24v12M24 30h12' stroke='white' stroke-opacity='.07' stroke-width='1.6'/></svg>");animation:drift2 30s linear infinite}
 @keyframes drift2{to{background-position:60px 60px}}
 .ger .hero>*{position:relative}
-.ger .toprow{display:flex;justify-content:space-between;align-items:center;gap:24px;flex-wrap:wrap;margin-bottom:26px}
-.ger .logo-big{height:clamp(72px,8vw,120px);width:auto;mix-blend-mode:lighten;display:block}
-.ger .stamp{font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);text-align:right;line-height:1.7}
+.ger .tagrow{display:flex;align-items:center;gap:18px;flex-wrap:wrap;margin-bottom:12px}
+.ger .stamp{font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);line-height:1.5}
 .ger .stamp b{color:var(--lime)}
 .ger .titlerow{display:flex;align-items:flex-end;justify-content:space-between;gap:20px 40px;flex-wrap:wrap;margin-bottom:26px}
-.ger .tag{display:inline-block;background:var(--lime);color:#0b0b0a;font-family:var(--fc);font-weight:800;text-transform:uppercase;letter-spacing:.2em;font-size:clamp(14px,1.4vw,20px);padding:7px 18px;margin-bottom:12px}
+.ger .tag{display:inline-block;background:var(--lime);color:#0b0b0a;font-family:var(--fc);font-weight:800;text-transform:uppercase;letter-spacing:.2em;font-size:clamp(14px,1.4vw,20px);padding:7px 18px}
 .ger .h-t{font-family:var(--fc);font-weight:800;text-transform:uppercase;font-size:clamp(46px,6.6vw,112px);line-height:.88;letter-spacing:-.005em;margin:0;animation:rise .9s cubic-bezier(.2,.8,.2,1) both}
 .ger .h-t em{font-style:normal;color:var(--lime);text-shadow:0 0 30px rgba(214,255,82,.35);animation:glow 3.2s ease-in-out infinite}
 @keyframes rise{from{opacity:0;transform:translateY(40px)}to{opacity:1;transform:none}}
@@ -55,6 +51,7 @@ main.page-content{max-width:none!important;width:100%!important;margin:0!importa
 /* selector de mes */
 .ger .months{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .ger .months .lbl{font-weight:700;letter-spacing:.14em;text-transform:uppercase;font-size:12px;color:var(--muted);margin-right:6px}
+.ger .mnote{font-size:14px;color:#ffe3a3;background:rgba(245,185,66,.1);border:1px solid rgba(245,185,66,.4);padding:8px 14px;max-width:520px;line-height:1.45}
 .ger .mp{font-family:var(--fc);font-weight:800;text-transform:uppercase;letter-spacing:.08em;font-size:18px;color:#fff;background:rgba(255,255,255,.06);border:1px solid var(--line);padding:8px 16px;cursor:pointer;border-radius:2px;transition:all .25s}
 .ger .mp:hover{border-color:var(--lime);color:var(--lime);transform:translateY(-2px)}
 .ger .mp.on{background:var(--lime);color:#0b0b0a;border-color:var(--lime);box-shadow:0 0 22px rgba(214,255,82,.35)}
@@ -162,7 +159,6 @@ main.page-content{max-width:none!important;width:100%!important;margin:0!importa
   .ger .fc:first-child{border-top:0}
   .ger .st{grid-template-columns:1fr;gap:4px}
   .ger .cv{margin-left:0}
-  .ger .stamp{text-align:left}
 }
 @media (max-width:520px){
   .ger .big{flex-direction:column;align-items:flex-start}
@@ -183,7 +179,7 @@ main.page-content{max-width:none!important;width:100%!important;margin:0!importa
 </div>
 <div id="page">
 <header>
-  <a href="programa.html" class="h-logo"><img src="../logo.png" alt="Grupo Randazzo"></a>
+  <a href="programa.html" class="h-logo" style="width:auto!important;height:auto!important;background:transparent!important;padding:0!important;border:0!important;display:flex!important;align-items:center"><img class="gl-img" src="../logo.png" alt="Grupo Randazzo" style="height:58px!important;width:auto!important;max-width:none!important;max-height:none!important;display:block"></a>
   <div class="h-tabs">
     <a href="programa.html" class="h-tab">PROGRAMA</a>
     <a href="metricas.html" class="h-tab">M&Eacute;TRICAS</a>
@@ -203,12 +199,8 @@ main.page-content{max-width:none!important;width:100%!important;margin:0!importa
 
 <!-- HERO -->
 <section class="hero pd">
-  <div class="toprow">
-    <img class="logo-big" src="../logo.png" alt="Grupo Randazzo">
-    <div class="stamp" id="stamp"></div>
-  </div>
   <div class="titlerow">
-    <div><span class="tag">Tablero de gerencia</span><h1 class="h-t">Embajadores <em>de marca</em></h1></div>
+    <div><div class="tagrow"><span class="tag">Tablero de gerencia</span><span class="stamp" id="stamp"></span></div><h1 class="h-t">Embajadores <em>de marca</em></h1></div>
     <div class="months" id="months"></div>
   </div>
   <div class="stage" id="stage"></div>
@@ -296,6 +288,10 @@ function observe(root){
   setTimeout(()=>rv.forEach(e=>e.classList.add('in')),6000);
 }
 
+/* escribe el valor en la punta de la barra, solo en las destacadas (>=70% del máximo y la última); con 6 barras o menos, en todas */
+const VAL={id:'val',afterDatasetsDraw(ch){const ctx=ch.ctx;ctx.save();ctx.font="700 13px 'DIN Next LT Pro','Barlow',Arial,sans-serif";ctx.textAlign='center';ctx.textBaseline='bottom';
+  ch.data.datasets.forEach((ds,i)=>{const meta=ch.getDatasetMeta(i);if(meta.hidden)return;const vals=ds.data,mx=Math.max(...vals,1),few=vals.length<=6;
+    meta.data.forEach((bar,j)=>{const v=vals[j];if(!v)return;if(!(few||v>=mx*.7||j===vals.length-1))return;ctx.fillStyle=ds.lblColor||'#fff';ctx.fillText(N(v),bar.x,bar.y-5);});});ctx.restore();}};
 const AX={grid:{color:'rgba(255,255,255,.07)'},ticks:{precision:0}};
 const LIME='#D6FF52',GRY='#6b716c';
 let D=null,SEL='all';
@@ -344,7 +340,7 @@ function paint(){
    `<div class="st"><div class="nm">Referidos<small>${N(a.A)} embajadores que refirieron</small></div><div class="bw a" style="--w:100%"><b>${cu(m.ref)}</b></div></div>
     <div class="cv">${P1(m.prev,m.ref)} pasan a preventa</div>
     <div class="st"><div class="nm">Preventas<small>${N(m.vinc)} del reporte + ${N(m.man)} a mano</small></div><div class="bw b" style="--w:${w(m.prev)}%"><b>${cu(m.prev)}</b></div></div>
-    <div class="cv">${P1(m.ent,m.prev)} de las preventas se entregan</div>
+    <div class="cv">${P1(m.ent,m.prev)} de las preventas se entregaron</div>
     <div class="st"><div class="nm">Entregas<small>${P1(m.ent,m.ref)} de los referidos</small></div><div class="bw c" style="--w:${w(m.ent)}%"><b>${cu(m.ent)}</b></div></div>`;
 
   /* EMBAJADORES */
@@ -371,9 +367,9 @@ function paint(){
    `<div class="kc"><div class="bl">Refirieron en ${mName(SEL)}</div><div class="bv">${cu(a.A)}</div><div class="bs">personas distintas · ${N(m.ref)} referidos recibidos</div></div>
     <div class="kc"><div class="bl">Inscriptos nuevos en ${mName(SEL)}</div><div class="bv">${cu(v.nuevos)}</div><div class="bs">nuevos embajadores registrados en el mes</div></div>`;
   const ws=weeksFor(),lab=ws.map(x=>fm(x.lunes));
-  const base0={maintainAspectRatio:false,animation:{duration:1600,easing:'easeOutQuart'}};
-  LAZY['c-ref']={type:'bar',data:{labels:lab,datasets:[{label:'Personas que refirieron',data:ws.map(x=>x.referidores),backgroundColor:LIME,borderRadius:3},{label:'Referidos recibidos',data:ws.map(x=>x.referidos),backgroundColor:GRY,borderRadius:3}]},options:{...base0,scales:{x:{grid:{display:false}},y:AX},plugins:{legend:{position:'bottom'}}}};
-  LAZY['c-new']={type:'bar',data:{labels:lab,datasets:[{label:'Inscriptos nuevos',data:ws.map(x=>x.nuevos),backgroundColor:LIME,borderRadius:3}]},options:{...base0,scales:{x:{grid:{display:false}},y:AX},plugins:{legend:{display:false}}}};
+  const base0={maintainAspectRatio:false,layout:{padding:{top:22}},animation:{duration:1600,easing:'easeOutQuart'}};
+  LAZY['c-ref']={type:'bar',data:{labels:lab,datasets:[{label:'Personas que refirieron',data:ws.map(x=>x.referidores),backgroundColor:LIME,lblColor:LIME,borderRadius:3},{label:'Referidos recibidos',data:ws.map(x=>x.referidos),backgroundColor:GRY,lblColor:'#fff',borderRadius:3}]},plugins:[VAL],options:{...base0,scales:{x:{grid:{display:false}},y:AX},plugins:{legend:{position:'bottom'}}}};
+  LAZY['c-new']={type:'bar',data:{labels:lab,datasets:[{label:'Inscriptos nuevos',data:ws.map(x=>x.nuevos),backgroundColor:LIME,lblColor:LIME,borderRadius:3}]},plugins:[VAL],options:{...base0,scales:{x:{grid:{display:false}},y:AX},plugins:{legend:{display:false}}}};
   ['c-ref','c-new'].forEach(id=>{if(CH[id])mkChart(id);});   // si ya estaba dibujado, se redibuja con el nuevo filtro
   observe($('app'));
 }
@@ -381,7 +377,7 @@ function paint(){
 function buildMonths(){
   const ms=Object.keys(D.meses||{}).filter(k=>{const x=D.meses[k];return x.emb.ref>0||x.emb.ent>0||x.emb.prev>0;}).sort().reverse();
   const cur=new Date().toISOString().slice(0,7);
-  if(!ms.length){$('months').innerHTML='';SEL='all';return;}
+  if(!ms.length){SEL='all';$('months').innerHTML='<span class="lbl">Ver por mes</span><span class="mnote">El filtro se activa cuando abrís <b>Métricas</b> una vez (con el archivo <b>metricas.html</b> nuevo subido): ahí se guardan los datos de cada mes.</span>';return;}
   SEL=ms.includes(cur)?cur:ms[0];
   const yr=new Date().getFullYear();
   const pill=(k,t)=>`<button class="mp" data-k="${k}">${t}</button>`;
@@ -394,7 +390,7 @@ function buildMonths(){
 function render(R){
   const d=R.datos;D=d;
   if(!d.kpi){msg('<b>El resumen guardado es de la versión anterior.</b> Abrí la página de métricas (con datos cargados) una vez para actualizarlo y volvé acá.');return;}
-  $('stamp').innerHTML='Actualizado<br><b>'+new Date(R.actualizado||d.generado).toLocaleString('es-AR',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'})+'</b>';
+  $('stamp').innerHTML='Actualizado: <b>'+new Date(R.actualizado||d.generado).toLocaleString('es-AR',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'})+'</b>';
   buildMonths();
   $('app').classList.remove('hid');
   paint();
@@ -410,5 +406,6 @@ const DEMO={dia:'2026-12-23',actualizado:'2026-12-23T12:00:00Z',datos:{generado:
          '2026-11':{nuevos:41,pagadas:12,montoPend:0,act:{A:70,E:60,X:10,M:30,R:140},emb:{emb:70,ref:140,refEmp:120,refExt:20,vinc:25,man:3,prev:28,ent:19,entSis:16,vsf:9,dudosas:0}},
          '2026-10':{nuevos:55,pagadas:10,montoPend:0,act:{A:80,E:70,X:10,M:35,R:160},emb:{emb:80,ref:160,refEmp:140,refExt:20,vinc:20,man:3,prev:23,ent:10,entSis:7,vsf:13,dudosas:0}}}}};
 
+if(/[?&]nomes=1/.test(location.search))delete DEMO.datos.meses;
 load().then(R=>{if(R)render(R);}).catch(e=>{msg('Error: '+(e&&e.message||e));});
 </script></body></html>
