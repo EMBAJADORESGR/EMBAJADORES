@@ -1500,7 +1500,7 @@ function buildResumen(){
     meses:(function(){          // lo mismo que el dashboard con el filtro de período = cada mes (últimos 12), misma regla que applyFilter
       const out={},sv=[window._entRg,window._entFull],n=v=>(!isNaN(v)&&v!==undefined&&v!==null)?v:0;
       try{
-        for(let i=0;i<12;i++){
+        for(let i=0;i<12;i++){ try{
           const from=new Date(now.getFullYear(),now.getMonth()-i,1),to=new Date(now.getFullYear(),now.getMonth()-i+1,1);
           const inR=r=>{const d=parseDate(r['FECHA CONSULTA']);return !d||(d>=from&&d<to);};
           const inD=d=>d>=from&&d<to;
@@ -1511,7 +1511,7 @@ function buildResumen(){
             pagadas:n(km.pagados),montoPend:n(km.montoPend),
             act:{A:n(km.totalEmb),E:n(km.empEmb),X:n(km.extEmb),M:n(km.emb2),R:n(km.total)},
             emb:{emb:n(km.totalEmb),ref:n(km.totalPV||km.total),refEmp:n(km.refEmp),refExt:n(km.refExt),vinc:n(km.vinc),man:man,prev:n(km.vinc)+man,ent:n(km.totalEnt),entSis:n(km.entSis),vsf:n(km.vincSF),dudosas:((km.dudosas||km.revisar)||[]).length}};
-        }
+        }catch(e){console.warn('resumen gerencia: mes',i,e);} }
       }finally{window._entRg=sv[0];window._entFull=sv[1];}
       return out;})()};
 }
@@ -1524,7 +1524,7 @@ async function publishResumen(){
     const h=JSON.stringify({...datos,generado:0});if(h===_resLast)return;
     const {error}=await _sb.from('emb_resumen').upsert({dia:_ymd(new Date()),datos,actualizado:new Date().toISOString()},{onConflict:'dia'});
     if(error){console.warn('resumen gerencia',error.message||error);return;}
-    _resLast=h;
+    _resLast=h;console.info('Resumen para gerencia publicado. Meses:',Object.keys(datos.meses||{}).length);
   }catch(e){console.warn('resumen gerencia',e);}
 }
 function openPvEdit(id){
