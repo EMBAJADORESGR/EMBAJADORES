@@ -18,7 +18,7 @@ main.page-content{max-width:none!important;width:100%!important;margin:0!importa
   --ff:'DIN Next LT Pro','DIN Next','Barlow','DIN Alternate',system-ui,sans-serif;--fc:'Barlow Condensed','Archivo Narrow','Arial Narrow',Impact,sans-serif;
   color:#fff;font-family:var(--ff);width:100%;overflow-x:clip;padding-bottom:70px}
 .ger *{box-sizing:border-box}
-.ger .hid{display:none}
+.ger .hid{display:none!important}
 .ger .pd{padding-left:var(--pad);padding-right:var(--pad)}
 
 /* bloques lima con "+" de fondo (como la página de Embajadores) */
@@ -253,7 +253,6 @@ main.page-content{max-width:none!important;width:100%!important;margin:0!importa
 </div>
 </main>
 </div>
-<script src="../assets/auth.js"></script>
 <script>
 /* ═══ CONFIGURACIÓN ═══
    Dentro de la app usa la conexión de la página de métricas (_sb) y no hay que tocar nada.
@@ -272,11 +271,25 @@ const cu=(v,f)=>`<span class="cu" data-v="${v}" data-f="${f||'n'}">${fv(v,f)}</s
 const MESES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
 const mName=(ym,full)=>{const [y,m]=ym.split('-');return MESES[+m-1]+(full?' '+y:'');};
 
-async function getClient(){
-  if(typeof _sbReady!=='undefined'){try{await _sbReady;}catch(e){}}
-  if(typeof _sb!=='undefined'&&_sb)return _sb;
-  if(SB_URL&&SB_KEY&&window.supabase)return window.supabase.createClient(SB_URL,SB_KEY);
-  return null;
+let SB=null,SESSION=null,PUBLIC=false;
+async function initAuth(){            // sin login obligatorio: si hay sesión de la app se usa (modo en vivo); si no, modo público
+  try{
+    if(window.supabase){
+      const cfg=await fetch('/api/config').then(r=>r.json());
+      SB=window.supabase.createClient(cfg.supabaseUrl,cfg.supabaseKey);
+      const {data}=await SB.auth.getSession();SESSION=data&&data.session||null;
+    }
+  }catch(e){}
+  if(!SB&&SB_URL&&SB_KEY&&window.supabase)SB=window.supabase.createClient(SB_URL,SB_KEY);
+}
+async function getClient(){return SB;}
+async function signOut(){try{await SB.auth.signOut();}catch(e){}location.replace('/login.html');}
+function startLoader(){                // misma pantalla de carga que el resto de la app
+  const loader=$('loader');if(!loader){const pg=$('page');if(pg)pg.classList.add('vis');return;}
+  loader.classList.add('on');
+  const WORD='EMBAJADORES',lw=$('lWord');
+  if(lw){WORD.split('').forEach((c,i)=>{const sp=document.createElement('span');sp.className='ld-ch'+(i===0?' hi':'');sp.textContent=c;sp.style.animationDelay=(i*.05+.4)+'s';lw.appendChild(sp);});}
+  setTimeout(()=>{loader.classList.add('out');const pg=$('page');if(pg)pg.classList.add('vis');setTimeout(()=>{loader.style.display='none';},550);},WORD.length*50+400+700);
 }
 async function load(){            // último resumen guardado (respaldo para mostrar algo enseguida); en silencio si falla
   const sb=await getClient();if(!sb)return null;
@@ -414,7 +427,7 @@ function paint(){
 let LIVE=null,HAVE=false;
 function monthKeys(){
   const ks=Object.keys(D.meses||{}).filter(k=>{const x=D.meses[k];return x&&(x.emb.ref>0||x.emb.ent>0||x.emb.prev>0);}).sort().reverse();
-  if(ks.length)return ks.slice(0,12);
+  if(ks.length||PUBLIC)return ks.slice(0,12);
   const n=new Date(),out=[];for(let i=0;i<3;i++){const d=new Date(n.getFullYear(),n.getMonth()-i,1);out.push(d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0'));}
   return out;
 }
@@ -422,7 +435,7 @@ function mark(){document.querySelectorAll('.ger .mp[data-k]').forEach(b=>b.class
 function buildMonths(){
   const ms=monthKeys(),yr=new Date().getFullYear(),cur=new Date().toISOString().slice(0,7);
   if(SEL!=='all'&&SEL!=='range'&&!ms.includes(SEL))SEL=null;
-  if(!SEL)SEL=ms.includes(cur)?cur:ms[0];
+  if(!SEL)SEL=ms.includes(cur)?cur:(ms[0]||'all');
   const pill=(k,t)=>`<button class="mp" data-k="${k}">${t}</button>`;
   $('months').innerHTML='<span class="lbl">Período</span>'+ms.slice().reverse().map(k=>pill(k,mName(k)+(+k.slice(0,4)!==yr?' '+k.slice(2,4):''))).join('')+pill('all','Todo el programa');
   document.querySelectorAll('.ger .mp[data-k]').forEach(b=>b.onclick=()=>{SEL=b.dataset.k;$('dFrom').value='';$('dTo').value='';mark();paint();});
@@ -438,6 +451,7 @@ function applyRange(){
 }
 function status(){
   const el=$('stamp');if(!D)return;
+  if(PUBLIC){el.innerHTML='Última actualización: <b>'+new Date(STORED_AT||Date.now()).toLocaleString('es-AR',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'})+'</b>';return;}
   const t=new Date(LIVE&&HAVE?Date.now():(STORED_AT||Date.now())).toLocaleString('es-AR',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'});
   el.innerHTML=HAVE?'<span class="live ok"></span>Datos en vivo · <b>'+t+'</b>':'<span class="live"></span>Actualizando datos en vivo… · último resumen: <b>'+t+'</b>';
 }
@@ -489,8 +503,14 @@ async function start(){
     LIVE={gerPack:(a,b)=>JSON.parse(JSON.stringify(DEMO.datos.meses['2026-12']))};
     onData(DEMO.datos,DEMO.actualizado,true);return;
   }
-  const live=startLive();                                    // en paralelo
-  const stored=await load().catch(()=>null);                 // último resumen guardado (para mostrar algo enseguida)
+  if(PUBLIC){                                                // sin sesión: solo el resumen guardado (totales, sin datos personales)
+    const st=await load().catch(()=>null);
+    if(st&&st.datos&&st.datos.kpi)onData(st.datos,st.actualizado,false);
+    else{$('wait').classList.add('hid');msg('<b>Todavía no hay datos publicados.</b> Se generan cuando se actualiza el programa. Probá de nuevo en un rato.');}
+    return;
+  }
+  const live=startLive();                                    // con sesión: datos en vivo
+  const stored=await load().catch(()=>null);
   if(stored&&stored.datos&&stored.datos.kpi&&!HAVE)onData(stored.datos,stored.actualizado,false);
   const L=await live;
   if(L)onData(L.datos,Date.now(),true);
@@ -499,5 +519,15 @@ async function start(){
 }
 $('dGo').onclick=applyRange;
 ['dFrom','dTo'].forEach(id=>$(id).addEventListener('keydown',e=>{if(e.key==='Enter')applyRange();}));
-start();
+(async function boot(){
+  await initAuth();
+  PUBLIC=!SESSION&&!DEMO_MODE;
+  if(PUBLIC){                                                // vista pública: sin menú de la app ni rango libre
+    document.querySelectorAll('header .h-tabs,header .h-right').forEach(e=>e.style.display='none');
+    document.querySelector('.ger .rng').classList.add('hid');
+  }else if(SESSION){const u=$('navUser');if(u)u.textContent=SESSION.user.email;}
+  const ac=$('auth-check');if(ac)ac.classList.add('off');
+  startLoader();
+  start();
+})();
 </script></body></html>
