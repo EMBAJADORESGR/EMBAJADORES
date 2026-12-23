@@ -979,6 +979,7 @@ async function loadSupabaseData() {
       window._rawKPI = raw;
       const k = calcKPIs(raw._ref, raw._pv, raw._reg);
       renderDash(k);
+      try{schedResumen();}catch(e){}
       document.getElementById('met-dashboard').classList.add('vis');
       document.getElementById('filterBar').style.display='flex';
       ['btnSaveCloud','btnSnap'].forEach(id=>document.getElementById(id).classList.add('vis'));
@@ -1452,6 +1453,52 @@ function refreshDash(){
   const f=applyFilter(raw);
   renderDash(calcKPIs(f._ref,f._pv,f._reg));
   try{paintCruce();}catch(e){}
+  try{schedResumen();}catch(e){}
+}
+
+/* ════ RESUMEN PARA GERENCIA — publica los KPIs ya calculados en emb_resumen (una foto por día) ════ */
+const _ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+function buildResumen(){
+  const raw=window._rawKPI;if(!raw||!_sbOk)return null;
+  const sv=window._entRg;window._entRg=null;let k;      // siempre sin filtros de período
+  try{k=calcKPIs(raw._ref,raw._pv,raw._reg);}finally{window._entRg=sv;}
+  const ref=raw._ref.filter(r=>!isM1(r));
+  const now=new Date(),d30=new Date(now.getTime()-30*864e5),d7=new Date(now.getTime()-7*864e5);
+  const fcs=ref.map(r=>({e:(r._e||'').trim(),d:parseDate(r['FECHA CONSULTA'])})).filter(x=>x.e&&x.d);
+  const act30=new Set(fcs.filter(x=>x.d>=d30).map(x=>x.e)),ever=new Set(fcs.map(x=>x.e));
+  const reg=_regDb||[],ksP=r=>dniNorm(r.dni)||('pk:'+r.pkey);
+  const uni=new Set(reg.map(ksP));
+  const uTipo=t=>new Set(reg.filter(r=>(t==='Externo')===(r.tipo==='Externo')).map(ksP)).size;
+  const regD=r=>r.primera_vez?new Date(r.primera_vez):null;
+  const nuevos=reg.filter(r=>{const d=regD(r);return d&&d>=d30;});
+  const nuevos7=reg.filter(r=>{const d=regD(r);return d&&d>=d7;});
+  // semanas (lunes→domingo): últimas 13
+  const mon0=mondayOf(now),sem=[];
+  for(let i=12;i>=0;i--){const a=new Date(mon0);a.setDate(a.getDate()-7*i);const b=new Date(a);b.setDate(b.getDate()+7);
+    const inW=d=>d&&d>=a&&d<b;
+    const fw=fcs.filter(x=>inW(x.d));
+    sem.push({lunes:_ymd(a),referidos:fw.length,referidores:new Set(fw.map(x=>x.e)).size,
+      nuevos:reg.filter(r=>inW(regD(r))).length,
+      entregas:(k.entDet||[]).filter(x=>inW(parseDate(x.fe))).length});}
+  return {generado:now.toISOString(),
+    embajadores:{filas:reg.length,unicos:uni.size,empleados:uTipo('Empleado'),externos:uTipo('Externo'),nuevos30:nuevos.length,nuevos7:nuevos7.length,activos30:act30.size,conReferido:ever.size,conPreventa:k.embConPrev,conEntrega:k.embConPV},
+    referidos:{total:ref.length,ult30:fcs.filter(x=>x.d>=d30).length,ult7:fcs.filter(x=>x.d>=d7).length},
+    preventas:{vinculadas:k.vinc,sinEntrega:k.vincSF,dudosas:(k.revisar||[]).length},
+    entregas:{total:k.totalEnt,delReporte:k.entSis,manuales:k.manEnt,pagadas:k.pagados,montoPend:k.montoPend},
+    semanas:sem,
+    control:{sinCRM:raw._ref.length-ref.length}};
+}
+let _resTm=null,_resLast='';
+function schedResumen(){clearTimeout(_resTm);_resTm=setTimeout(publishResumen,4000);}
+async function publishResumen(){
+  try{
+    if(!_sbOk||!_regDb||!_regDb.length)return;           // sin padrón cargado no se publica (evita fotos incompletas)
+    const datos=buildResumen();if(!datos)return;
+    const h=JSON.stringify({...datos,generado:0});if(h===_resLast)return;
+    const {error}=await _sb.from('emb_resumen').upsert({dia:_ymd(new Date()),datos,actualizado:new Date().toISOString()},{onConflict:'dia'});
+    if(error){console.warn('resumen gerencia',error.message||error);return;}
+    _resLast=h;
+  }catch(e){console.warn('resumen gerencia',e);}
 }
 function openPvEdit(id){
   let row=null;Object.values(window._estDetFull||{}).forEach(rs=>rs.forEach(r=>{if(r.id===id&&!row)row=r;}));
