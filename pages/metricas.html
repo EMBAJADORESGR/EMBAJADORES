@@ -1479,7 +1479,7 @@ function buildResumen(){
     const inW=d=>d&&d>=a&&d<b;
     const fw=fcs.filter(x=>inW(x.d));
     sem.push({lunes:_ymd(a),referidos:fw.length,referidores:new Set(fw.map(x=>x.e)).size,
-      nuevos:reg.filter(r=>inW(regD(r))).length,
+      nuevos:reg.filter(r=>!r.es_base&&inW(regD(r))).length,
       entregas:(k.entDet||[]).filter(x=>inW(parseDate(x.fe))).length});}
   return {generado:now.toISOString(),
     embajadores:{filas:reg.length,unicos:uni.size,empleados:uTipo('Empleado'),externos:uTipo('Externo'),nuevos30:nuevos.length,nuevos7:nuevos7.length,activos30:act30.size,conReferido:ever.size,conPreventa:k.embConPrev,conEntrega:k.embConPV},
@@ -1487,7 +1487,16 @@ function buildResumen(){
     preventas:{vinculadas:k.vinc,sinEntrega:k.vincSF,dudosas:(k.revisar||[]).length},
     entregas:{total:k.totalEnt,delReporte:k.entSis,manuales:k.manEnt,pagadas:k.pagados,montoPend:k.montoPend},
     semanas:sem,
-    control:{sinCRM:raw._ref.length-ref.length}};
+    control:{sinCRM:raw._ref.length-ref.length},
+    kpi:(function(){            // mismos números que el dashboard de métricas (sin filtro de período)
+      const n=v=>(!isNaN(v)&&v!==undefined&&v!==null)?v:0;
+      const g={};reg.forEach(r=>{const key=dniNorm(r.dni)||('pk:'+r.pkey);if(!g[key])g[key]=r.tipo==='Externo'?'E':'N';else if(r.tipo!=='Externo')g[key]='N';});
+      const gv=Object.values(g),emp=gv.filter(x=>x==='N').length;
+      const nu=reg.filter(r=>!r.es_base&&r.primera_vez),nuS=nu.filter(r=>new Date(r.primera_vez)>=mon0);
+      const man=n(k.totalEnt)-n(k.entSis);
+      return {tot:gv.length,emp:emp,ext:gv.length-emp,nuevos:nu.length,nuevosSem:nuS.length,nuevos7:nu.filter(r=>new Date(r.primera_vez)>=d7).length,nuevos30:nu.filter(r=>new Date(r.primera_vez)>=d30).length,
+        act:{A:n(k.totalEmb),E:n(k.empEmb),X:n(k.extEmb),M:n(k.emb2),R:n(k.total)},
+        emb:{emb:n(k.totalEmb),ref:n(k.totalPV||k.total),refEmp:n(k.refEmp),refExt:n(k.refExt),vinc:n(k.vinc),man:man,prev:n(k.vinc)+man,ent:n(k.totalEnt),entSis:n(k.entSis),vsf:n(k.vincSF),dudosas:((k.dudosas||k.revisar)||[]).length}};})()};
 }
 let _resTm=null,_resLast='';
 function schedResumen(){clearTimeout(_resTm);_resTm=setTimeout(publishResumen,4000);}
